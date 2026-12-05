@@ -2,12 +2,16 @@
 Ejecutar con:  streamlit run app.py
 """
 import json
+import sqlite3
+from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from core.database import (crear_escenario, guardar_alertas, guardar_lecturas,
+                           iniciar_bd, leer_historial)
 from core.diagnostico import diagnosticar
 from core.simulador import simular_arranque, totales_planta
 
@@ -22,9 +26,7 @@ def cargar_datos():
     return maquinas, config
 
 
-@st.cache_data
-def correr(escalonado, vacio, sobrecorriente, caida):
-    maquinas, config = cargar_datos()
+def armar_fallas(vacio, sobrecorriente, caida):
     fallas = {}
     if vacio:
         fallas["vacio"] = vacio
@@ -32,11 +34,34 @@ def correr(escalonado, vacio, sobrecorriente, caida):
         fallas["sobrecorriente"] = sobrecorriente
     if caida:
         fallas["caida_tension"] = True
+    return fallas
+
+
+@st.cache_data
+def correr(escalonado, vacio, sobrecorriente, caida):
+    maquinas, config = cargar_datos()
+    fallas = armar_fallas(vacio, sobrecorriente, caida)
     lecturas = simular_arranque(maquinas, config, escalonado=escalonado, fallas=fallas)
     return lecturas, totales_planta(lecturas)
 
 
+@st.cache_resource
+def preparar_bd():
+    """Crea las tablas y carga las máquinas una sola vez por servidor."""
+    iniciar_bd(cargar_datos()[0])
+    return True
+
+
+def registrar_en_historial(escalonado, fallas, lecturas, hallazgos):
+    """Guarda una corrida (escenario + lecturas + alertas) en picooff.db."""
+    inicio = datetime.now()
+    esc_id = crear_escenario(escalonado, fallas, inicio)
+    guardar_lecturas(lecturas, esc_id, inicio)
+    guardar_alertas(hallazgos, esc_id, inicio)
+
+
 maquinas, config = cargar_datos()
+preparar_bd()
 opciones = [""] + list(maquinas["id"])
 
 # ---------- Barra lateral: el jurado provoca los escenarios ----------
@@ -48,12 +73,28 @@ caida = st.sidebar.checkbox("Caída de tensión en la red")
 
 lect_sim, tot_sim = correr(False, vacio, sobre, caida)     # arranque simultáneo
 lect_esc, tot_esc = correr(True, vacio, sobre, caida)      # arranque escalonado
+hallazgos = diagnosticar(lect_sim, tot_sim, maquinas, config)
+hallazgos_esc = diagnosticar(lect_esc, tot_esc, maquinas, config)
+
+# ---------- Historial: cada escenario nuevo se guarda una sola vez por sesión ----------
+# Streamlit vuelve a ejecutar todo el script en cada clic; sin este control
+# se guardaría la misma corrida muchas veces.
+clave = (vacio, sobre, caida)
+guardados = st.session_state.setdefault("escenarios_guardados", set())
+if clave not in guardados:
+    fallas = armar_fallas(vacio, sobre, caida)
+    try:
+        registrar_en_historial(False, fallas, lect_sim, hallazgos)
+        registrar_en_historial(True, fallas, lect_esc, hallazgos_esc)
+        guardados.add(clave)
+    except sqlite3.Error as e:
+        st.sidebar.warning(f"No se pudo guardar en el historial: {e}")
 
 st.title("⚡ PICOFF")
 st.caption("Monitoreo, diagnóstico y ahorro eléctrico para plantas de oleaginosas · datos simulados")
 
-tab_planta, tab_arranque, tab_diag, tab_costos = st.tabs(
-    ["Planta", "Arranque: antes y después", "Diagnóstico", "Costos y ahorro"])
+tab_planta, tab_arranque, tab_diag, tab_costos, tab_hist = st.tabs(
+    ["Planta", "Arranque: antes y después", "Diagnóstico", "Costos y ahorro", "Historial"])
 
 # ---------- Planta ----------
 with tab_planta:
@@ -95,7 +136,6 @@ with tab_arranque:
 
 # ---------- Diagnóstico ----------
 with tab_diag:
-    hallazgos = diagnosticar(lect_sim, tot_sim, maquinas, config)
     if not hallazgos:
         st.success("Sin problemas detectados.")
     for h in hallazgos:
@@ -121,3 +161,58 @@ with tab_costos:
             st.info("Falta el precio por kVAr del banco de capacitores para calcular la inversión.")
         else:
             st.metric("Inversión en capacitores", f"Bs {kvar_total * precio_kvar:,.0f}")
+
+# ---------- Historial ----------
+with tab_hist:
+    hist = leer_historial()
+    escenarios, alertas = hist["escenarios"], hist["alertas"]
+    if escenarios.empty:
+        st.info("Todavía no hay escenarios guardados.")
+    else:
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Escenarios guardados", len(escenarios))
+        c2.metric("Alertas registradas", len(alertas))
+        c3.metric("Alertas altas abiertas",
+                  int(((alertas["severidad"] == "Alta") & (alertas["estado"] == "abierta")).sum()))
+
+        st.subheader("Alertas")
+        f1, f2 = st.columns(2)
+        sev = f1.multiselect("Severidad", ["Alta", "Media", "Baja"], default=["Alta", "Media", "Baja"])
+        est = f2.multiselect("Estado", ["abierta", "resuelta"], default=["abierta", "resuelta"])
+        vista = alertas[alertas["severidad"].isin(sev) & alertas["estado"].isin(est)]
+        st.dataframe(
+            vista[["fecha_hora", "escenario_nombre", "maquina", "problema", "causa",
+                   "recomendacion", "severidad", "estado"]]
+            .rename(columns={"fecha_hora": "Fecha y hora", "escenario_nombre": "Escenario",
+                             "maquina": "Máquina", "problema": "Problema", "causa": "Causa",
+                             "recomendacion": "Recomendación", "severidad": "Severidad",
+                             "estado": "Estado"}),
+            hide_index=True, width="stretch")
+
+        st.subheader("Escenarios")
+        st.dataframe(
+            escenarios[["id", "fecha_hora", "nombre", "arranque", "alertas", "origen"]]
+            .rename(columns={"id": "N°", "fecha_hora": "Fecha y hora", "nombre": "Escenario",
+                             "arranque": "Arranque", "alertas": "Alertas", "origen": "Origen"}),
+            hide_index=True, width="stretch")
+
+        elegido = st.selectbox(
+            "Ver lecturas de un escenario", escenarios["id"],
+            format_func=lambda i: f"#{i} · " + escenarios.loc[escenarios["id"] == i, "nombre"].iloc[0])
+        lect_hist = leer_historial(elegido)["lecturas"]
+        if not lect_hist.empty:
+            por_seg = lect_hist.groupby("fecha_hora").agg(
+                corriente_a=("corriente_a", "sum"), potencia_kw=("potencia_kw", "sum"),
+                potencia_kvar=("potencia_kvar", "sum")).reset_index()
+            c1, c2, c3 = st.columns(3)
+            c1.metric("Pico de corriente", f"{por_seg['corriente_a'].max():,.0f} A")
+            c2.metric("Pico de potencia", f"{por_seg['potencia_kw'].max():,.0f} kW")
+            c3.metric("Pico de reactiva", f"{por_seg['potencia_kvar'].max():,.0f} kVAr")
+            fig = go.Figure()
+            fig.add_scatter(x=por_seg["fecha_hora"], y=por_seg["corriente_a"],
+                            name="Corriente total", line=dict(color="#1677C9"))
+            fig.update_layout(title="Corriente total registrada", xaxis_title="Hora",
+                              yaxis_title="Amperios", height=380)
+            st.plotly_chart(fig, width="stretch")
+            st.download_button("Descargar lecturas (CSV)", lect_hist.to_csv(index=False).encode("utf-8"),
+                               file_name=f"picooff_escenario_{elegido}.csv", mime="text/csv")
