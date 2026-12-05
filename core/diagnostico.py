@@ -3,8 +3,8 @@ import math
 
 def analizar_lectura(maquina, lectura, limites=None):
     """
-    Detecta anomal?as el?ctricas mediante reglas configurables.
-    Los resultados son diagn?sticos preliminares, no certificaciones
+    Detecta anomalías eléctricas mediante reglas configurables.
+    Los resultados son diagnósticos preliminares, no certificaciones
     de fallas ni mediciones reales.
     """
 
@@ -27,7 +27,7 @@ def analizar_lectura(maquina, lectura, limites=None):
             return None
         resultado = float(valor)
         if not math.isfinite(resultado):
-            raise ValueError("Se encontr? un valor num?rico no v?lido.")
+            raise ValueError("Se encontró un valor numérico no válido.")
         return resultado
 
     def agregar(tipo, severidad, variable, detectado,
@@ -44,7 +44,7 @@ def analizar_lectura(maquina, lectura, limites=None):
             "impacto_estimado_bs": None
         })
 
-    # Corriente de operaci?n
+    # Corriente de operación
     corriente = numero(lectura.get("corriente_a"))
     nominal = numero(maquina.get("corriente_nominal_a"))
 
@@ -62,8 +62,8 @@ def analizar_lectura(maquina, lectura, limites=None):
                 "Corriente",
                 corriente,
                 nominal,
-                "Posible sobrecarga o condici?n anormal de operaci?n",
-                "Revisar carga, motor y alimentaci?n el?ctrica"
+                "Posible sobrecarga o condición anormal de operación",
+                "Revisar carga, motor y alimentación eléctrica"
             )
 
     # Corriente de arranque
@@ -87,11 +87,11 @@ def analizar_lectura(maquina, lectura, limites=None):
                     "Corriente de arranque",
                     round(factor_detectado, 2),
                     f"{factor_min:.2f} - {factor_max:.2f} veces la nominal",
-                    "La corriente de arranque simulada est? fuera del rango configurado",
-                    "Verificar m?todo de arranque, par?metros del motor y protecciones"
+                    "La corriente de arranque simulada está fuera del rango configurado",
+                    "Verificar método de arranque, parámetros del motor y protecciones"
                 )
 
-    # Tensi?n
+    # Tensión
     tension = numero(lectura.get("tension_v"))
     tension_nominal = numero(maquina.get("tension_nominal_v"))
 
@@ -108,13 +108,13 @@ def analizar_lectura(maquina, lectura, limites=None):
             )
 
             agregar(
-                "Tensi?n fuera de rango",
+                "Tensión fuera de rango",
                 severidad,
-                "Tensi?n",
+                "Tensión",
                 tension,
                 f"{minimo:.2f} - {maximo:.2f} V",
-                "Posible problema en la alimentaci?n el?ctrica",
-                "Revisar tensi?n, conexiones y protecciones"
+                "Posible problema en la alimentación eléctrica",
+                "Revisar tensión, conexiones y protecciones"
             )
 
     # Frecuencia
@@ -127,7 +127,7 @@ def analizar_lectura(maquina, lectura, limites=None):
         desviacion = float(configuracion["desviacion_frecuencia_hz"])
 
         if desviacion < 0:
-            raise ValueError("La desviaci?n de frecuencia no puede ser negativa.")
+            raise ValueError("La desviación de frecuencia no puede ser negativa.")
 
         minimo = frecuencia_nominal - desviacion
         maximo = frecuencia_nominal + desviacion
@@ -145,8 +145,8 @@ def analizar_lectura(maquina, lectura, limites=None):
                 "Frecuencia",
                 frecuencia,
                 f"{minimo:.2f} - {maximo:.2f} Hz",
-                "Posible variaci?n en la frecuencia de alimentaci?n",
-                "Verificar frecuencia de suministro y sistema el?ctrico"
+                "Posible variación en la frecuencia de alimentación",
+                "Verificar frecuencia de suministro y sistema eléctrico"
             )
 
     # Factor de potencia
@@ -168,7 +168,7 @@ def analizar_lectura(maquina, lectura, limites=None):
                 fp,
                 minimo,
                 "Posible presencia elevada de potencia reactiva",
-                "Evaluar las cargas y estudiar la compensaci?n reactiva"
+                "Evaluar las cargas y estudiar la compensación reactiva"
             )
 
     return diagnosticos

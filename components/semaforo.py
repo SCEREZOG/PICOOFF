@@ -1,12 +1,13 @@
 """Semáforo de estado: verde (sin problemas), amarillo (severidad media)
-y rojo (severidad alta). El color sale del diagnóstico, no de una regla aparte,
-así el semáforo y las alertas nunca se contradicen."""
+y rojo (severidad alta). El color sale del diagnóstico del backend, no de una
+regla aparte, así el semáforo y las alertas nunca se contradicen."""
 
 COLORES = {"verde": "#2E9D57", "amarillo": "#E0A800", "rojo": "#C62828"}
 TEXTOS = {"verde": "Normal", "amarillo": "Atención", "rojo": "Crítico"}
 
 
 def _estado_por_severidades(severidades):
+    severidades = {str(s).capitalize() for s in severidades}
     if "Alta" in severidades:
         return "rojo"
     if severidades:                     # Media o Baja
@@ -14,19 +15,18 @@ def _estado_por_severidades(severidades):
     return "verde"
 
 
-def hallazgos_de_maquina(id_maquina, hallazgos):
-    """Hallazgos de una máquina. El diagnóstico las nombra "M3 Ventilador...",
-    por eso se compara el primer bloque del texto con el id."""
-    return [h for h in hallazgos if h["maquina"].split(" ", 1)[0] == id_maquina]
+def hallazgos_de_maquina(codigo, diagnosticos):
+    """Diagnósticos de una máquina (por su código, por ejemplo "M3")."""
+    return [d for d in diagnosticos if d.get("maquina_codigo") == codigo]
 
 
-def estado_maquina(id_maquina, hallazgos):
-    return _estado_por_severidades({h["severidad"] for h in hallazgos_de_maquina(id_maquina, hallazgos)})
+def estado_maquina(codigo, diagnosticos):
+    return _estado_por_severidades({d["severidad"] for d in hallazgos_de_maquina(codigo, diagnosticos)})
 
 
-def estado_planta(hallazgos):
-    """El peor estado entre todos los hallazgos (de planta y de máquinas)."""
-    return _estado_por_severidades({h["severidad"] for h in hallazgos})
+def estado_planta(diagnosticos):
+    """El peor estado entre todas las máquinas."""
+    return _estado_por_severidades({d["severidad"] for d in diagnosticos})
 
 
 def semaforo_html(estado, texto=None, tamano=14):

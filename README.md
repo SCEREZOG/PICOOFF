@@ -18,9 +18,12 @@ py -m streamlit run app.py
 - `pages/`: pantallas (1 Planta, 2 Monitoreo, 3 Diagnóstico, 4 Optimización, 5 Análisis económico, 6 Alertas e historial)
 - `components/contexto.py`: escenario (barra lateral), simulación, diagnóstico y guardado, compartidos por todas las páginas
 - `components/semaforo.py`, `components/tarjetas.py`: semáforo de estado y piezas visuales
-- `core/simulador.py`: gemelo digital eléctrico (datos **simulados**)
-- `core/diagnostico.py`: reglas de diagnóstico y propuestas
-- `core/database.py`: historial en SQLite (`picooff.db`, local, no se sube)
+- `core/simulador.py`: lectura simulada por máquina y escenario (normal, sobrecorriente, tensión baja, frecuencia baja, arranque)
+- `core/diagnostico.py`: reglas de diagnóstico por lectura
+- `core/servicio.py`: flujo completo (lectura → diagnóstico → guardado) y estimaciones
+- `core/optimizacion.py`, `core/economia.py`: recomendaciones, factura y ahorro estimados
+- `core/arranque.py`: simulación segundo a segundo del arranque simultáneo y escalonado
+- `core/database.py`: base SQLite (`data/picoff.db`, local, no se sube)
 - `data/maquinas.csv`, `data/config.json`: máquinas, umbrales y tarifas
 
 ## Ficha técnica por máquina (`data/maquinas.csv`)

@@ -1,25 +1,25 @@
-"""Diagnóstico del escenario activo: problema, causa probable y propuesta."""
+"""Diagnóstico del escenario activo: anomalía, causa probable y recomendación."""
 import streamlit as st
 
 from components.contexto import obtener_contexto
 from components.semaforo import estado_planta, semaforo_html
-from components.tarjetas import banner_escenario, encabezado
+from components.tarjetas import banner_escenario, caja_diagnostico, encabezado
 
 ctx = obtener_contexto()
-hallazgos = ctx["hallazgos"]
+diagnosticos = ctx["diagnosticos"]
 
 encabezado("Diagnóstico")
-banner_escenario(ctx["fallas"])
-st.markdown("**Estado de la planta:** " + semaforo_html(estado_planta(hallazgos), tamano=16),
+banner_escenario(ctx["escenario"], ctx["ultimo_registro"])
+st.markdown("**Estado de la planta:** " + semaforo_html(estado_planta(diagnosticos), tamano=16),
             unsafe_allow_html=True)
 
-if not hallazgos:
+if not diagnosticos:
     st.success("Sin problemas detectados.")
-altas = [h for h in hallazgos if h["severidad"] == "Alta"]
-otras = [h for h in hallazgos if h["severidad"] != "Alta"]
-for h in altas + otras:                       # primero lo crítico
-    caja = st.error if h["severidad"] == "Alta" else st.warning
-    caja(f"**{h['problema']}** · {h['maquina']} · severidad {h['severidad'].lower()}\n\n"
-         f"{h['detalle']}\n\n*Causa probable:* {h['causa']}\n\n*Recomendación:* {h['propuesta']}")
-st.caption("Diagnóstico del arranque simultáneo (situación actual). "
-           "Todas las alertas quedan guardadas en Alertas e historial.")
+# primero lo crítico y la máquina del escenario
+afectada = ctx["escenario"]["maquina"]
+orden = sorted(diagnosticos, key=lambda d: (str(d["severidad"]).capitalize() != "Alta",
+                                             d["maquina_codigo"] != afectada))
+for d in orden:
+    caja_diagnostico(d)
+st.caption("Diagnósticos preliminares del backend con datos simulados; no certifican fallas. "
+           "Las alertas del escenario activado quedan guardadas en Alertas e historial.")

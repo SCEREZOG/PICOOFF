@@ -7,54 +7,49 @@ from components.semaforo import estado_planta, semaforo_html
 from components.tarjetas import banner_escenario, encabezado, tarjeta_maquina
 
 ctx = obtener_contexto()
-maquinas, config, ultimo, hallazgos = ctx["maquinas"], ctx["config"], ctx["ultimo"], ctx["hallazgos"]
+analisis, diagnosticos = ctx["analisis"], ctx["diagnosticos"]
 
 encabezado("⚡ Planta")
-banner_escenario(ctx["fallas"])
+banner_escenario(ctx["escenario"], ctx["ultimo_registro"])
 
 # ---------- Estado general ----------
-st.markdown("**Estado de la planta:** " + semaforo_html(estado_planta(hallazgos), tamano=16),
+st.markdown("**Estado de la planta:** " + semaforo_html(estado_planta(diagnosticos), tamano=16),
             unsafe_allow_html=True)
-p_kw = ultimo["potencia_kw"].sum()
-s_kva = ultimo["potencia_kva"].sum()
+lecturas = pd.DataFrame([a["lectura"] for a in analisis.values()])
+p_kw = lecturas["potencia_activa_kw"].sum()
+s_kva = lecturas["potencia_aparente_kva"].sum()
 c1, c2, c3, c4, c5, c6 = st.columns(6)
 c1.metric("Potencia activa", f"{p_kw:,.0f} kW")
-c2.metric("Potencia reactiva", f"{ultimo['potencia_kvar'].sum():,.0f} kVAr")
-c3.metric("Corriente total", f"{ultimo['corriente_a'].sum():,.0f} A")
+c2.metric("Potencia reactiva", f"{lecturas['potencia_reactiva_kvar'].sum():,.0f} kVAr")
+c3.metric("Corriente total", f"{lecturas['corriente_a'].sum():,.0f} A")
 c4.metric("Factor de potencia", f"{p_kw / s_kva:.2f}" if s_kva else "—",
           help="De la planta: kW totales / kVA totales")
-c5.metric("Tensión", f"{ultimo['tension_v'].iloc[0]:.0f} V")
-c6.metric("Frecuencia", f"{ultimo['frecuencia_hz'].iloc[0]:.2f} Hz")
+c5.metric("Tensión mínima", f"{lecturas['tension_v'].min():.0f} V")
+c6.metric("Frecuencia mínima", f"{lecturas['frecuencia_hz'].min():.2f} Hz")
 
 # ---------- Máquinas ----------
 st.subheader("Máquinas")
-lectura_por_id = ultimo.set_index("maquina")
 columnas = st.columns(3)
-for i, (_, m) in enumerate(maquinas.iterrows()):
+for i, (codigo, a) in enumerate(analisis.items()):
     with columnas[i % 3]:
-        tarjeta_maquina(m, lectura_por_id.loc[m["id"]], ctx["fichas"][m["id"]], hallazgos,
+        tarjeta_maquina(a["maquina"], a["lectura"], diagnosticos,
                         pagina_monitoreo="pages/2_Monitoreo.py")
 
 # ---------- Ficha técnica ----------
-with st.expander("Ficha técnica de las máquinas (datos de ejemplo hasta tener las placas)"):
-    fichas = pd.DataFrame([ctx["fichas"][i] for i in maquinas["id"]])
-    tabla = maquinas.copy()
-    tabla["corriente_nominal_a"] = fichas["corriente_nominal_a"].round(1)
-    tabla["origen_corriente"] = fichas["corriente_de_placa"].map({True: "placa", False: "calculada"})
-    tabla["factor_arranque_efectivo"] = fichas["factor_arranque_efectivo"].round(1)
+with st.expander("Ficha técnica registrada en el backend (datos de ejemplo hasta tener las placas)"):
+    ficha = pd.DataFrame([a["maquina"] for a in analisis.values()])
     st.dataframe(
-        tabla[["id", "nombre", "funcion", "area", "potencia_kw", "tension_v", "fases",
-               "frecuencia_hz", "corriente_nominal_a", "origen_corriente", "cos_phi",
-               "eficiencia_pct", "factor_arranque", "tipo_arranque", "factor_arranque_efectivo",
-               "horas_dia", "produccion_kg_h"]]
-        .rename(columns={"id": "ID", "nombre": "Máquina", "funcion": "Función", "area": "Área",
-                         "potencia_kw": "kW", "tension_v": "V", "fases": "Fases",
-                         "frecuencia_hz": "Hz", "corriente_nominal_a": "A nominal",
-                         "origen_corriente": "Origen A", "cos_phi": "cos φ",
-                         "eficiencia_pct": "η %", "factor_arranque": "Factor arranque",
-                         "tipo_arranque": "Tipo arranque",
-                         "factor_arranque_efectivo": "Pico efectivo",
-                         "horas_dia": "h/día", "produccion_kg_h": "kg/h"}),
+        ficha[["codigo", "nombre", "funcion", "area", "potencia_kw", "potencia_entrada_kw",
+               "tension_nominal_v", "fases", "frecuencia_nominal_hz", "corriente_nominal_a",
+               "factor_potencia", "eficiencia_pct", "tipo_arranque", "factor_arranque_min",
+               "factor_arranque_max", "produccion_kg_h"]]
+        .rename(columns={"codigo": "ID", "nombre": "Máquina", "funcion": "Función", "area": "Área",
+                         "potencia_kw": "kW placa", "potencia_entrada_kw": "kW de red",
+                         "tension_nominal_v": "V", "fases": "Fases", "frecuencia_nominal_hz": "Hz",
+                         "corriente_nominal_a": "A nominal", "factor_potencia": "cos φ",
+                         "eficiencia_pct": "η %", "tipo_arranque": "Tipo arranque",
+                         "factor_arranque_min": "Arranque mín. (× In)",
+                         "factor_arranque_max": "Arranque máx. (× In)", "produccion_kg_h": "kg/h"}),
         hide_index=True, width="stretch")
-    st.caption("Si la placa trae la corriente nominal, anótala en data/maquinas.csv y se usa esa; "
-               "si no, se calcula como P / (√3 · V · cos φ · η).")
+    st.caption("Se carga desde data/maquinas.csv. Si la placa no trae la corriente nominal, "
+               "se calcula como P / (√3 · V · cos φ · η).")

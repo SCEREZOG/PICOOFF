@@ -37,8 +37,8 @@ ESCENARIOS = {
 
 def generar_lectura(maquina, tipo_escenario="normal", duracion_h=1.0):
     """
-    Genera una lectura el?ctrica simulada.
-    No representa una medici?n real de la instalaci?n.
+    Genera una lectura eléctrica simulada.
+    No representa una medición real de la instalación.
     """
 
     if tipo_escenario not in ESCENARIOS:
@@ -49,10 +49,10 @@ def generar_lectura(maquina, tipo_escenario="normal", duracion_h=1.0):
     try:
         duracion_h = float(duracion_h)
     except (TypeError, ValueError):
-        raise ValueError("La duraci?n debe ser num?rica.")
+        raise ValueError("La duración debe ser numérica.")
 
     if not math.isfinite(duracion_h) or duracion_h <= 0:
-        raise ValueError("La duraci?n debe ser mayor que cero.")
+        raise ValueError("La duración debe ser mayor que cero.")
 
     tension_nominal = maquina.get("tension_nominal_v")
     corriente_nominal = maquina.get("corriente_nominal_a")
@@ -61,16 +61,16 @@ def generar_lectura(maquina, tipo_escenario="normal", duracion_h=1.0):
     fp_nominal = maquina.get("factor_potencia")
 
     if tension_nominal is None or float(tension_nominal) <= 0:
-        raise ValueError("La m?quina necesita una tensi?n nominal v?lida.")
+        raise ValueError("La máquina necesita una tensión nominal válida.")
 
     if corriente_nominal is None or float(corriente_nominal) <= 0:
-        raise ValueError("La m?quina necesita una corriente nominal v?lida.")
+        raise ValueError("La máquina necesita una corriente nominal válida.")
 
     if fases not in (1, 3):
         raise ValueError("Las fases deben ser 1 o 3.")
 
     if fp_nominal is None or not 0 < float(fp_nominal) <= 1:
-        raise ValueError("La m?quina necesita un factor de potencia entre 0 y 1.")
+        raise ValueError("La máquina necesita un factor de potencia entre 0 y 1.")
 
     tension_nominal = float(tension_nominal)
     corriente_nominal = float(corriente_nominal)
@@ -101,8 +101,8 @@ def generar_lectura(maquina, tipo_escenario="normal", duracion_h=1.0):
 
         if factor_min is None or factor_max is None:
             advertencias.append(
-                "No se calcul? la corriente de arranque: "
-                "faltan los factores m?nimo y m?ximo de la m?quina."
+                "No se calculó la corriente de arranque: "
+                "faltan los factores mínimo y máximo de la máquina."
             )
         else:
             factor_min = float(factor_min)
@@ -110,7 +110,7 @@ def generar_lectura(maquina, tipo_escenario="normal", duracion_h=1.0):
 
             if factor_min <= 0 or factor_max < factor_min:
                 raise ValueError(
-                    "El rango de factores de arranque no es v?lido."
+                    "El rango de factores de arranque no es válido."
                 )
 
             factor_arranque = (factor_min + factor_max) / 2
@@ -134,7 +134,7 @@ def generar_lectura(maquina, tipo_escenario="normal", duracion_h=1.0):
     produccion_kg_h = float(maquina.get("produccion_kg_h") or 0)
 
     if produccion_kg_h < 0:
-        raise ValueError("La producci?n no puede ser negativa.")
+        raise ValueError("La producción no puede ser negativa.")
 
     produccion_ton = produccion_kg_h * duracion_h / 1000
 

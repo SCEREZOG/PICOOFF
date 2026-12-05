@@ -1,88 +1,87 @@
-"""Centro de alertas e historial: todas las alertas guardadas en picooff.db,
-con su causa y recomendación; se pueden marcar como resueltas."""
-import plotly.graph_objects as go
+"""Centro de alertas e historial: alertas guardadas por el backend con causa y
+recomendación; se cambia su estado (abierta, en revisión, resuelta) con una
+observación. También el historial de lecturas y diagnósticos."""
+import pandas as pd
 import streamlit as st
 
 from components.contexto import obtener_contexto
 from components.tarjetas import encabezado
-from core.database import actualizar_estado_alerta, leer_historial
+from core.database import actualizar_estado_alerta, consultar_alertas, consultar_historial
 
-obtener_contexto()          # asegura que el escenario actual ya quedó guardado
+ESTADOS = ["abierta", "en_revision", "resuelta"]
+
+obtener_contexto()          # asegura que el escenario activado ya quedó guardado
 encabezado("Alertas e historial")
 
-hist = leer_historial()
-escenarios, alertas = hist["escenarios"], hist["alertas"]
-if escenarios.empty:
-    st.info("Todavía no hay escenarios guardados.")
+alertas = pd.DataFrame(consultar_alertas(limite=2000))
+if alertas.empty:
+    st.info("Todavía no hay alertas. Activa un escenario en la barra lateral para generar una.")
     st.stop()
+alertas["severidad"] = alertas["severidad"].astype(str).str.capitalize()
+alertas["maquina_txt"] = alertas["maquina_codigo"] + " · " + alertas["maquina"]
 
-abiertas = alertas["estado"] == "abierta"
+abiertas = alertas["estado"] != "resuelta"
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("Alertas abiertas", int(abiertas.sum()))
-c2.metric("Críticas abiertas", int((abiertas & (alertas["severidad"] == "Alta")).sum()))
-c3.metric("Resueltas", int((~abiertas).sum()))
-c4.metric("Escenarios guardados", len(escenarios))
+c1.metric("Alertas abiertas", int((alertas["estado"] == "abierta").sum()))
+c2.metric("Críticas sin resolver", int((abiertas & (alertas["severidad"] == "Alta")).sum()))
+c3.metric("En revisión", int((alertas["estado"] == "en_revision").sum()))
+c4.metric("Resueltas", int((alertas["estado"] == "resuelta").sum()))
 
-tab_alertas, tab_historial = st.tabs(["Centro de alertas", "Historial de escenarios"])
+tab_alertas, tab_historial = st.tabs(["Centro de alertas", "Historial de lecturas"])
 
 # ---------- Centro de alertas ----------
 with tab_alertas:
     f1, f2, f3 = st.columns(3)
     sev = f1.multiselect("Severidad", ["Alta", "Media", "Baja"], default=["Alta", "Media"])
-    est = f2.multiselect("Estado", ["abierta", "resuelta"], default=["abierta"])
-    maq = f3.multiselect("Máquina", sorted(alertas["maquina"].unique()))
+    est = f2.multiselect("Estado", ESTADOS, default=["abierta", "en_revision"],
+                         format_func=lambda e: e.replace("_", " "))
+    maq = f3.multiselect("Máquina", sorted(alertas["maquina_txt"].unique()))
     vista = alertas[alertas["severidad"].isin(sev) & alertas["estado"].isin(est)]
     if maq:
-        vista = vista[vista["maquina"].isin(maq)]
+        vista = vista[vista["maquina_txt"].isin(maq)]
 
-    columnas = ["id", "fecha_hora", "escenario_nombre", "maquina", "problema", "causa",
-                "recomendacion", "severidad", "estado"]
+    columnas = ["alerta_id", "fecha_hora", "maquina_txt", "tipo_anomalia", "valor_detectado",
+                "valor_referencia", "causa_probable", "recomendacion", "severidad", "estado", "observacion"]
+    vista = vista[columnas].astype({"valor_detectado": str, "valor_referencia": str})
     editada = st.data_editor(
-        vista[columnas], key="editor_alertas", hide_index=True, width="stretch",
-        disabled=[c for c in columnas if c != "estado"],
+        vista, key="editor_alertas", hide_index=True, width="stretch",
+        disabled=[c for c in columnas if c not in ("estado", "observacion")],
         column_config={
-            "id": st.column_config.NumberColumn("N°", width="small"),
-            "fecha_hora": "Fecha y hora", "escenario_nombre": "Escenario",
-            "maquina": "Máquina", "problema": "Problema", "causa": "Causa probable",
+            "alerta_id": st.column_config.NumberColumn("N°", width="small"),
+            "fecha_hora": "Fecha y hora", "maquina_txt": "Máquina", "tipo_anomalia": "Anomalía",
+            "valor_detectado": "Detectado", "valor_referencia": "Referencia",
+            "causa_probable": "Causa probable",
             "recomendacion": st.column_config.TextColumn("Recomendación", width="large"),
             "severidad": "Severidad",
-            "estado": st.column_config.SelectboxColumn("Estado", options=["abierta", "resuelta"],
-                                                       required=True),
+            "estado": st.column_config.SelectboxColumn("Estado", options=ESTADOS, required=True),
+            "observacion": st.column_config.TextColumn("Observación"),
         })
-    cambios = editada[editada["estado"] != vista["estado"]]
+    cambios = editada[(editada["estado"] != vista["estado"])
+                      | (editada["observacion"].fillna("") != vista["observacion"].fillna(""))]
     b1, b2 = st.columns([1, 3])
     if b1.button(f"Guardar cambios ({len(cambios)})", disabled=cambios.empty, type="primary"):
-        for estado, grupo in cambios.groupby("estado"):
-            actualizar_estado_alerta(grupo["id"], estado)
+        for _, fila in cambios.iterrows():
+            observacion = fila["observacion"] if isinstance(fila["observacion"], str) and fila["observacion"].strip() else None
+            actualizar_estado_alerta(int(fila["alerta_id"]), fila["estado"], observacion)
         st.toast(f"{len(cambios)} alerta(s) actualizada(s)")
         st.rerun()
-    b2.caption("Cambia el estado en la columna Estado y presiona Guardar cambios.")
+    b2.caption("Cambia el estado o escribe una observación y presiona Guardar cambios.")
 
-# ---------- Historial de escenarios ----------
+# ---------- Historial de lecturas ----------
 with tab_historial:
-    st.dataframe(
-        escenarios[["id", "fecha_hora", "nombre", "arranque", "alertas", "origen"]]
-        .rename(columns={"id": "N°", "fecha_hora": "Fecha y hora", "nombre": "Escenario",
-                         "arranque": "Arranque", "alertas": "Alertas", "origen": "Origen"}),
-        hide_index=True, width="stretch")
-
-    elegido = st.selectbox(
-        "Ver lecturas de un escenario", escenarios["id"],
-        format_func=lambda i: f"#{i} · " + escenarios.loc[escenarios["id"] == i, "nombre"].iloc[0])
-    lect_hist = leer_historial(elegido)["lecturas"]
-    if not lect_hist.empty:
-        por_seg = lect_hist.groupby("fecha_hora").agg(
-            corriente_a=("corriente_a", "sum"), potencia_kw=("potencia_kw", "sum"),
-            potencia_kvar=("potencia_kvar", "sum")).reset_index()
-        c1, c2, c3 = st.columns(3)
-        c1.metric("Pico de corriente", f"{por_seg['corriente_a'].max():,.0f} A")
-        c2.metric("Pico de potencia", f"{por_seg['potencia_kw'].max():,.0f} kW")
-        c3.metric("Pico de reactiva", f"{por_seg['potencia_kvar'].max():,.0f} kVAr")
-        fig = go.Figure()
-        fig.add_scatter(x=por_seg["fecha_hora"], y=por_seg["corriente_a"],
-                        name="Corriente total", line=dict(color="#1677C9"))
-        fig.update_layout(title="Corriente total registrada", xaxis_title="Hora",
-                          yaxis_title="Corriente (A)", height=380)
-        st.plotly_chart(fig, width="stretch")
-        st.download_button("Descargar lecturas (CSV)", lect_hist.to_csv(index=False).encode("utf-8"),
-                           file_name=f"picooff_escenario_{elegido}.csv", mime="text/csv")
+    historial = pd.DataFrame(consultar_historial(limite=1000))
+    if historial.empty:
+        st.caption("Todavía no hay lecturas guardadas.")
+    else:
+        st.dataframe(
+            historial[["fecha_hora", "escenario", "codigo", "maquina", "tension_v", "corriente_a",
+                       "frecuencia_hz", "factor_potencia", "potencia_activa_kw", "potencia_reactiva_kvar",
+                       "energia_kwh", "origen_dato"]]
+            .rename(columns={"fecha_hora": "Fecha y hora", "escenario": "Escenario", "codigo": "ID",
+                             "maquina": "Máquina", "tension_v": "V", "corriente_a": "A",
+                             "frecuencia_hz": "Hz", "factor_potencia": "cos φ", "potencia_activa_kw": "kW",
+                             "potencia_reactiva_kvar": "kVAr", "energia_kwh": "kWh",
+                             "origen_dato": "Origen"}),
+            hide_index=True, width="stretch")
+        st.download_button("Descargar historial (CSV)", historial.to_csv(index=False).encode("utf-8"),
+                           file_name="picooff_historial.csv", mime="text/csv")

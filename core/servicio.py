@@ -14,23 +14,23 @@ from core.optimizacion import generar_recomendaciones
 
 def ejecutar_analisis(maquina_id, tipo_escenario="normal", duracion_h=1.0):
     """
-    Ejecuta un an?lisis y guarda todos sus resultados
-    en una ?nica transacci?n de base de datos.
+    Ejecuta un análisis y guarda todos sus resultados
+    en una única transacción de base de datos.
     """
 
     if isinstance(maquina_id, bool) or not isinstance(maquina_id, int):
-        raise ValueError("El ID de m?quina debe ser un n?mero entero.")
+        raise ValueError("El ID de máquina debe ser un número entero.")
 
     if not isinstance(tipo_escenario, str) or not tipo_escenario.strip():
-        raise ValueError("Debe especificar un escenario v?lido.")
+        raise ValueError("Debe especificar un escenario válido.")
 
     try:
         duracion_h = float(duracion_h)
     except (TypeError, ValueError):
-        raise ValueError("La duraci?n debe ser num?rica.")
+        raise ValueError("La duración debe ser numérica.")
 
     if not math.isfinite(duracion_h) or duracion_h <= 0:
-        raise ValueError("La duraci?n debe ser mayor que cero.")
+        raise ValueError("La duración debe ser mayor que cero.")
 
     tipo_escenario = tipo_escenario.strip()
 
@@ -42,7 +42,7 @@ def ejecutar_analisis(maquina_id, tipo_escenario="normal", duracion_h=1.0):
     )
 
     if maquina is None:
-        raise ValueError("La m?quina no existe o est? desactivada.")
+        raise ValueError("La máquina no existe o está desactivada.")
 
     # Primero calcular y diagnosticar sin guardar.
     lectura = generar_lectura(
@@ -53,14 +53,14 @@ def ejecutar_analisis(maquina_id, tipo_escenario="normal", duracion_h=1.0):
 
     diagnosticos = analizar_lectura(maquina, lectura)
 
-    # Guardar todo dentro de una ?nica transacci?n.
+    # Guardar todo dentro de una única transacción.
     guardado = guardar_analisis_completo(
         maquina_id=maquina_id,
         tipo_escenario=tipo_escenario,
         lectura=lectura,
         diagnosticos=diagnosticos,
         nombre_escenario=(
-            f"Simulaci?n: {maquina['nombre']} - {tipo_escenario}"
+            f"Simulación: {maquina['nombre']} - {tipo_escenario}"
         ),
         descripcion="Escenario generado por PICOFF"
     )
@@ -101,7 +101,7 @@ def ejecutar_analisis(maquina_id, tipo_escenario="normal", duracion_h=1.0):
 
 def ejecutar_optimizacion(escenario_id, parametros):
     """
-    Calcula recomendaciones energ?ticas y las guarda
+    Calcula recomendaciones energéticas y las guarda
     asociadas a un escenario existente.
     """
 
@@ -109,7 +109,7 @@ def ejecutar_optimizacion(escenario_id, parametros):
         raise ValueError("El ID de escenario debe ser entero.")
 
     if not isinstance(parametros, dict):
-        raise ValueError("Los par?metros deben enviarse como diccionario.")
+        raise ValueError("Los parámetros deben enviarse como diccionario.")
 
     resultado = generar_recomendaciones(**parametros)
 
