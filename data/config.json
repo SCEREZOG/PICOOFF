@@ -1,0 +1,16 @@
+{
+  "tension_nominal_v": 380,
+  "frecuencia_nominal_hz": 50,
+  "tolerancia_tension": 0.10,
+  "tolerancia_frecuencia_hz": 0.5,
+  "fp_minimo": 0.90,
+  "fp_objetivo": 0.95,
+  "retardo_escalonado_s": 30,
+  "duracion_simulacion_s": 300,
+  "caida_tension_por_amper": 0.02,
+  "tarifa_energia_bs_kwh": null,
+  "cargo_demanda_bs_kw": null,
+  "costo_capacitor_bs_kvar": null,
+  "horas_operacion_mes": 300,
+  "_nota": "Los valores null los completa Helen con la tarifa real y precios con fuente."
+}

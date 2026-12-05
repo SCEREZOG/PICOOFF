@@ -1,0 +1,92 @@
+"""Gemelo digital eléctrico: simula tensión, corriente, potencia, factor de potencia
+y frecuencia de cada máquina, segundo a segundo, durante el arranque de la planta.
+
+Todos los datos son SIMULADOS con parámetros de ejemplo. Se reemplazan por
+lecturas reales (PZEM-004T o medidor Modbus) sin cambiar el resto del sistema,
+porque la salida tiene siempre las mismas columnas.
+"""
+import math
+
+import numpy as np
+import pandas as pd
+
+RAIZ3 = math.sqrt(3)
+
+
+def corriente_nominal(potencia_kw, tension_v, cos_phi):
+    """Corriente de un motor trifásico: I = P / (√3 · V · cos φ)."""
+    return potencia_kw * 1000 / (RAIZ3 * tension_v * cos_phi)
+
+
+def tiempos_de_arranque(maquinas, escalonado, retardo_s, inicio_s=10):
+    """Segundo en que arranca cada máquina.
+    Simultáneo: todas en el mismo segundo. Escalonado: una cada `retardo_s` segundos."""
+    if escalonado:
+        return {m: inicio_s + i * retardo_s for i, m in enumerate(maquinas["id"])}
+    return {m: inicio_s for m in maquinas["id"]}
+
+
+def simular_arranque(maquinas, config, escalonado=False, fallas=None, semilla=1):
+    """Devuelve un DataFrame con una fila por segundo y por máquina:
+    t, maquina, tension_v, corriente_a, potencia_kw, cos_phi, frecuencia_hz.
+
+    fallas: diccionario opcional, por ejemplo
+        {"vacio": "M3", "sobrecorriente": "M4", "caida_tension": True}
+    """
+    fallas = fallas or {}
+    rng = np.random.default_rng(semilla)
+    dur = config["duracion_simulacion_s"]
+    vn = config["tension_nominal_v"]
+    fn = config["frecuencia_nominal_hz"]
+    arranques = tiempos_de_arranque(maquinas, escalonado, config["retardo_escalonado_s"])
+
+    filas = []
+    for t in range(dur):
+        # 1) corriente y cos φ de cada máquina en este segundo (sin caída de tensión todavía)
+        estado = []
+        for _, m in maquinas.iterrows():
+            t0 = arranques[m["id"]]
+            fp_nom = m["cos_phi"]
+            i_nom = corriente_nominal(m["potencia_kw"], vn, fp_nom)
+            carga = 1.0
+            if fallas.get("vacio") == m["id"]:
+                carga, fp_nom = 0.35, 0.45          # motor girando casi sin trabajo
+            if fallas.get("sobrecorriente") == m["id"]:
+                carga = 1.25                         # posible falla mecánica
+            if t < t0:
+                i, fp = 0.0, 0.0                     # apagada
+            else:
+                dt = t - t0
+                tau = 1.5                            # segundos que tarda en bajar el pico
+                pico = m["factor_arranque"]
+                i = i_nom * carga * (1 + (pico - 1) * math.exp(-dt / tau))
+                fp = fp_nom - (fp_nom - 0.30) * math.exp(-dt / tau)   # al arrancar el cos φ es bajo
+                i *= 1 + rng.normal(0, 0.01)
+            estado.append((m["id"], i, fp))
+
+        # 2) la corriente total produce caída de tensión en la alimentación
+        i_total = sum(e[1] for e in estado)
+        v = vn - config["caida_tension_por_amper"] * i_total
+        if fallas.get("caida_tension"):
+            v *= 0.87
+        v *= 1 + rng.normal(0, 0.002)
+        f = fn + rng.normal(0, 0.03)
+
+        for mid, i, fp in estado:
+            p_kw = RAIZ3 * v * i * fp / 1000 if i > 0 else 0.0
+            filas.append({
+                "t": t, "maquina": mid, "tension_v": round(v, 1),
+                "corriente_a": round(i, 2), "potencia_kw": round(p_kw, 2),
+                "cos_phi": round(fp, 3), "frecuencia_hz": round(f, 3),
+            })
+    return pd.DataFrame(filas)
+
+
+def totales_planta(lecturas):
+    """Suma por segundo: corriente total, potencia total y tensión de la planta."""
+    return lecturas.groupby("t").agg(
+        corriente_total_a=("corriente_a", "sum"),
+        potencia_total_kw=("potencia_kw", "sum"),
+        tension_v=("tension_v", "first"),
+        frecuencia_hz=("frecuencia_hz", "first"),
+    ).reset_index()
