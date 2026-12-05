@@ -1,0 +1,7 @@
+id,nombre,funcion,area,potencia_kw,tension_v,fases,frecuencia_hz,corriente_nominal_a,cos_phi,eficiencia_pct,factor_arranque,tipo_arranque,horario_inicio,horario_fin,horas_dia,produccion_kg_h
+M1,Transportador de grano,Lleva el grano desde la tolva de recepción,Recepción,15,380,3,50,,0.85,90.6,6,directo,07:00,19:00,12,
+M2,Elevador de cangilones,Sube el grano a los silos y a la secadora,Recepción,22,380,3,50,,0.86,91.6,6,directo,07:00,19:00,12,
+M3,Ventilador de secadora,Mueve el aire caliente que seca el grano,Secado,37,380,3,50,,0.84,92.7,6,directo,07:00,19:00,12,
+M4,Molino quebrador,Quiebra el grano antes de la extracción,Preparación,55,380,3,50,,0.86,93.5,7,directo,07:00,19:00,12,
+M5,Bomba de proceso,Impulsa los fluidos del proceso de extracción,Extracción,30,380,3,50,,0.85,92.3,6,directo,07:00,19:00,12,
+M6,Compresor de aire,Da aire comprimido a válvulas y equipos neumáticos,Servicios,45,380,3,50,,0.83,93.1,6,directo,07:00,19:00,12,
