@@ -142,16 +142,20 @@ def crear_escenario(escalonado, fallas=None, inicio=None, ruta=RUTA_BD):
 
 def guardar_lecturas(lecturas, escenario_id, inicio=None, ruta=RUTA_BD):
     """Guarda el DataFrame de simular_arranque(). La columna t (segundos) se
-    convierte en fecha_hora = inicio + t. Calcula kVA y kVAr:
+    convierte en fecha_hora = inicio + t. Usa kVA y kVAr del simulador (que ya
+    considera las fases); si no vienen (por ejemplo, de un medidor que solo da
+    V, A, kW), los calcula suponiendo trifásico:
         S = √3 · V · I        Q = √(S² − P²)
     Devuelve cuántas filas guardó."""
     inicio = inicio or datetime.now()
     df = lecturas.copy()
     df["fecha_hora"] = [(inicio + timedelta(seconds=int(t))).strftime(FORMATO_FECHA)
                         for t in df["t"]]
-    df["potencia_kva"] = (RAIZ3 * df["tension_v"] * df["corriente_a"] / 1000).round(2)
-    df["potencia_kvar"] = np.sqrt(
-        (df["potencia_kva"] ** 2 - df["potencia_kw"] ** 2).clip(lower=0)).round(2)
+    if "potencia_kva" not in df:
+        df["potencia_kva"] = (RAIZ3 * df["tension_v"] * df["corriente_a"] / 1000).round(2)
+    if "potencia_kvar" not in df:
+        df["potencia_kvar"] = np.sqrt(
+            (df["potencia_kva"] ** 2 - df["potencia_kw"] ** 2).clip(lower=0)).round(2)
     df["escenario"] = escenario_id
     columnas = ["fecha_hora", "maquina", "tension_v", "corriente_a", "potencia_kw",
                 "potencia_kva", "potencia_kvar", "cos_phi", "frecuencia_hz", "escenario"]
@@ -177,6 +181,21 @@ def guardar_alertas(hallazgos, escenario_id=None, fecha_hora=None, ruta=RUTA_BD)
             filas,
         )
     return len(filas)
+
+
+def actualizar_estado_alerta(ids, estado, ruta=RUTA_BD):
+    """Cambia el estado ('abierta' o 'resuelta') de una o varias alertas.
+    Devuelve cuántas cambió."""
+    if estado not in ("abierta", "resuelta"):
+        raise ValueError("estado debe ser 'abierta' o 'resuelta'")
+    ids = [int(i) for i in ids]
+    if not ids:
+        return 0
+    with closing(_conectar(ruta)) as con, con:
+        cur = con.execute(
+            f"UPDATE alertas SET estado = ? WHERE id IN ({', '.join('?' * len(ids))})",
+            [estado, *ids])
+        return cur.rowcount
 
 
 def leer_historial(escenario_id=None, ruta=RUTA_BD):

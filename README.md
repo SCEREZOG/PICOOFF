@@ -14,9 +14,13 @@ py -m streamlit run app.py
 
 ## Estructura
 
-- `app.py`: interfaz (Planta, Arranque antes/después, Diagnóstico, Costos)
+- `app.py`: entrada; arma el contexto y la navegación entre páginas
+- `pages/`: pantallas (1 Planta, 2 Monitoreo, 3 Diagnóstico, 4 Optimización, 5 Análisis económico, 6 Alertas e historial)
+- `components/contexto.py`: escenario (barra lateral), simulación, diagnóstico y guardado, compartidos por todas las páginas
+- `components/semaforo.py`, `components/tarjetas.py`: semáforo de estado y piezas visuales
 - `core/simulador.py`: gemelo digital eléctrico (datos **simulados**)
 - `core/diagnostico.py`: reglas de diagnóstico y propuestas
+- `core/database.py`: historial en SQLite (`picooff.db`, local, no se sube)
 - `data/maquinas.csv`, `data/config.json`: máquinas, umbrales y tarifas
 
 ## Ficha técnica por máquina (`data/maquinas.csv`)

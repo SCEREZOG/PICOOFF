@@ -71,7 +71,8 @@ def tiempos_de_arranque(maquinas, escalonado, retardo_s, inicio_s=10):
 
 def simular_arranque(maquinas, config, escalonado=False, fallas=None, semilla=1):
     """Devuelve un DataFrame con una fila por segundo y por máquina:
-    t, maquina, tension_v, corriente_a, potencia_kw, cos_phi, frecuencia_hz.
+    t, maquina, tension_v, corriente_a, potencia_kw, potencia_kva, potencia_kvar,
+    cos_phi, frecuencia_hz.
 
     fallas: diccionario opcional, por ejemplo
         {"vacio": "M3", "sobrecorriente": "M4", "caida_tension": True}
@@ -119,10 +120,13 @@ def simular_arranque(maquinas, config, escalonado=False, fallas=None, semilla=1)
         for mid, i, fp in estado:
             fm = fichas[mid]
             v_m = fm["tension_v"] * v / vn          # misma caída, en proporción a su tensión de placa
-            p_kw = factor_fases(fm["fases"]) * v_m * i * fp / 1000 if i > 0 else 0.0
+            s_kva = factor_fases(fm["fases"]) * v_m * i / 1000      # aparente: S = √3·V·I (o V·I)
+            p_kw = s_kva * fp                                      # activa:   P = S·cos φ
+            q_kvar = math.sqrt(max(s_kva ** 2 - p_kw ** 2, 0.0))   # reactiva: Q = √(S² − P²)
             filas.append({
                 "t": t, "maquina": mid, "tension_v": round(v_m, 1),
                 "corriente_a": round(i, 2), "potencia_kw": round(p_kw, 2),
+                "potencia_kva": round(s_kva, 2), "potencia_kvar": round(q_kvar, 2),
                 "cos_phi": round(fp, 3), "frecuencia_hz": round(f, 3),
             })
     return pd.DataFrame(filas)
