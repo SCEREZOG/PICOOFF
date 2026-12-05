@@ -13,9 +13,52 @@ import pandas as pd
 RAIZ3 = math.sqrt(3)
 
 
-def corriente_nominal(potencia_kw, tension_v, cos_phi):
-    """Corriente de un motor trifásico: I = P / (√3 · V · cos φ)."""
-    return potencia_kw * 1000 / (RAIZ3 * tension_v * cos_phi)
+def factor_fases(fases):
+    """√3 para trifásico, 1 para monofásico."""
+    return RAIZ3 if int(fases) == 3 else 1.0
+
+
+def corriente_nominal(potencia_kw, tension_v, cos_phi, eficiencia=1.0, fases=3):
+    """Corriente que el motor toma de la red a plena carga.
+    La potencia de placa es la que entrega en el eje; de la red toma P / η:
+        trifásico:   I = P / (√3 · V · cos φ · η)
+        monofásico:  I = P / (V · cos φ · η)"""
+    return potencia_kw * 1000 / (factor_fases(fases) * tension_v * cos_phi * eficiencia)
+
+
+def _dato(m, columna, por_defecto):
+    """Dato de la ficha técnica; si la columna no existe o está vacía, el valor por defecto."""
+    valor = m.get(columna)
+    if valor is None or (isinstance(valor, str) and not valor.strip()) or pd.isna(valor):
+        return por_defecto
+    return valor
+
+
+def ficha(m, config):
+    """Datos eléctricos de una máquina (una fila de maquinas.csv), completando con
+    config.json lo que la ficha no trae. Si hay corriente de placa se usa esa;
+    si no, se calcula con potencia, tensión, cos φ, eficiencia y fases."""
+    tension = float(_dato(m, "tension_v", config["tension_nominal_v"]))
+    fases = int(_dato(m, "fases", 3))
+    eficiencia = float(_dato(m, "eficiencia_pct", 100)) / 100
+    i_placa = _dato(m, "corriente_nominal_a", None)
+    if i_placa is not None:
+        i_nom = float(i_placa)
+    else:
+        i_nom = corriente_nominal(m["potencia_kw"], tension, m["cos_phi"], eficiencia, fases)
+    tipo = str(_dato(m, "tipo_arranque", "directo")).strip().lower()
+    multiplicador = config.get("multiplicador_arranque", {}).get(tipo, 1.0)
+    return {
+        "tension_v": tension,
+        "fases": fases,
+        "frecuencia_hz": float(_dato(m, "frecuencia_hz", config["frecuencia_nominal_hz"])),
+        "eficiencia": eficiencia,
+        "corriente_nominal_a": i_nom,
+        "corriente_de_placa": i_placa is not None,
+        "tipo_arranque": tipo,
+        "factor_arranque_efectivo": max(1.0, float(m["factor_arranque"]) * multiplicador),
+        "horas_dia": _dato(m, "horas_dia", None),
+    }
 
 
 def tiempos_de_arranque(maquinas, escalonado, retardo_s, inicio_s=10):
@@ -39,6 +82,7 @@ def simular_arranque(maquinas, config, escalonado=False, fallas=None, semilla=1)
     vn = config["tension_nominal_v"]
     fn = config["frecuencia_nominal_hz"]
     arranques = tiempos_de_arranque(maquinas, escalonado, config["retardo_escalonado_s"])
+    fichas = {m["id"]: ficha(m, config) for _, m in maquinas.iterrows()}
 
     filas = []
     for t in range(dur):
@@ -47,7 +91,7 @@ def simular_arranque(maquinas, config, escalonado=False, fallas=None, semilla=1)
         for _, m in maquinas.iterrows():
             t0 = arranques[m["id"]]
             fp_nom = m["cos_phi"]
-            i_nom = corriente_nominal(m["potencia_kw"], vn, fp_nom)
+            i_nom = fichas[m["id"]]["corriente_nominal_a"]
             carga = 1.0
             if fallas.get("vacio") == m["id"]:
                 carga, fp_nom = 0.35, 0.45          # motor girando casi sin trabajo
@@ -58,7 +102,7 @@ def simular_arranque(maquinas, config, escalonado=False, fallas=None, semilla=1)
             else:
                 dt = t - t0
                 tau = 1.5                            # segundos que tarda en bajar el pico
-                pico = m["factor_arranque"]
+                pico = fichas[m["id"]]["factor_arranque_efectivo"]
                 i = i_nom * carga * (1 + (pico - 1) * math.exp(-dt / tau))
                 fp = fp_nom - (fp_nom - 0.30) * math.exp(-dt / tau)   # al arrancar el cos φ es bajo
                 i *= 1 + rng.normal(0, 0.01)
@@ -73,9 +117,11 @@ def simular_arranque(maquinas, config, escalonado=False, fallas=None, semilla=1)
         f = fn + rng.normal(0, 0.03)
 
         for mid, i, fp in estado:
-            p_kw = RAIZ3 * v * i * fp / 1000 if i > 0 else 0.0
+            fm = fichas[mid]
+            v_m = fm["tension_v"] * v / vn          # misma caída, en proporción a su tensión de placa
+            p_kw = factor_fases(fm["fases"]) * v_m * i * fp / 1000 if i > 0 else 0.0
             filas.append({
-                "t": t, "maquina": mid, "tension_v": round(v, 1),
+                "t": t, "maquina": mid, "tension_v": round(v_m, 1),
                 "corriente_a": round(i, 2), "potencia_kw": round(p_kw, 2),
                 "cos_phi": round(fp, 3), "frecuencia_hz": round(f, 3),
             })

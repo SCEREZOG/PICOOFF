@@ -19,4 +19,23 @@ py -m streamlit run app.py
 - `core/diagnostico.py`: reglas de diagnóstico y propuestas
 - `data/maquinas.csv`, `data/config.json`: máquinas, umbrales y tarifas
 
+## Ficha técnica por máquina (`data/maquinas.csv`)
+
+| Columna | Unidad | Prioridad | Si está vacía |
+|---|---|---|---|
+| `nombre`, `funcion` | — | Obligatorio | — |
+| `potencia_kw` | kW (HP × 0,746) | Obligatorio | — |
+| `tension_v` | V | Obligatorio | `tension_nominal_v` de config.json |
+| `fases` | 1 o 3 | Obligatorio | 3 |
+| `frecuencia_hz` | Hz | Obligatorio | `frecuencia_nominal_hz` de config.json |
+| `corriente_nominal_a` | A | Muy importante | Se calcula: P / (√3 · V · cos φ · η) |
+| `cos_phi` | — | Muy importante | — |
+| `eficiencia_pct` | % | Recomendado | 100 % (subestima la corriente) |
+| `factor_arranque` | veces I nominal | Recomendado | — |
+| `tipo_arranque` | directo, estrella-triangulo, arrancador-suave, variador | Recomendado | directo |
+| `horas_dia` | h/día | Obligatorio para economía | No entra en la energía mensual |
+| `produccion_kg_h` | kg/h | Recomendado | — |
+
+Los valores actuales son **de ejemplo** (eficiencias típicas IE2); se reemplazan con las placas reales.
+
 Los datos de consumo son simulados con parámetros de ejemplo; la tarifa y los precios se completan con fuentes reales.

@@ -17,16 +17,30 @@ RUTA_BD = Path(__file__).resolve().parent.parent / "picooff.db"
 RAIZ3 = math.sqrt(3)
 FORMATO_FECHA = "%Y-%m-%d %H:%M:%S"
 
+# Ficha técnica: mismas columnas que data/maquinas.csv (sin id ni nombre).
+# Si se agrega una columna aquí, iniciar_bd() la añade sola a una base ya existente.
+COLUMNAS_MAQUINAS = {
+    "funcion": "TEXT",
+    "area": "TEXT",
+    "potencia_kw": "REAL",
+    "tension_v": "REAL",
+    "fases": "INTEGER",
+    "frecuencia_hz": "REAL",
+    "corriente_nominal_a": "REAL",       # vacío = se calcula
+    "cos_phi": "REAL",
+    "eficiencia_pct": "REAL",
+    "factor_arranque": "REAL",
+    "tipo_arranque": "TEXT",
+    "horario_inicio": "TEXT",
+    "horario_fin": "TEXT",
+    "horas_dia": "REAL",
+    "produccion_kg_h": "REAL",
+}
+
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS maquinas (
-    id              TEXT PRIMARY KEY,
-    nombre          TEXT NOT NULL,
-    area            TEXT,
-    potencia_kw     REAL NOT NULL,
-    cos_phi         REAL NOT NULL,
-    horario_inicio  TEXT,
-    horario_fin     TEXT,
-    factor_arranque REAL
+    id     TEXT PRIMARY KEY,
+    nombre TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS escenarios (
@@ -80,24 +94,24 @@ def _conectar(ruta=RUTA_BD):
 
 
 def iniciar_bd(maquinas=None, ruta=RUTA_BD):
-    """Crea las tablas si no existen. Si se pasa el DataFrame de máquinas
-    (data/maquinas.csv), las inserta o actualiza para que coincidan con el CSV."""
+    """Crea las tablas si no existen y agrega a `maquinas` las columnas de la ficha
+    técnica que falten (migración: no se pierde el historial). Si se pasa el
+    DataFrame de máquinas (data/maquinas.csv), las inserta o actualiza."""
     with closing(_conectar(ruta)) as con, con:
         con.executescript(ESQUEMA)
+        existentes = {fila[1] for fila in con.execute("PRAGMA table_info(maquinas)")}
+        for columna, tipo in COLUMNAS_MAQUINAS.items():
+            if columna not in existentes:
+                con.execute(f"ALTER TABLE maquinas ADD COLUMN {columna} {tipo}")
         if maquinas is not None:
+            columnas = ["id", "nombre"] + [c for c in COLUMNAS_MAQUINAS if c in maquinas.columns]
+            datos = maquinas[columnas].astype(object).where(maquinas[columnas].notna(), None)
+            actualizar = ", ".join(f"{c} = excluded.{c}" for c in columnas[1:])
             con.executemany(
-                """INSERT INTO maquinas (id, nombre, area, potencia_kw, cos_phi,
-                                         horario_inicio, horario_fin, factor_arranque)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                   ON CONFLICT(id) DO UPDATE SET
-                       nombre = excluded.nombre, area = excluded.area,
-                       potencia_kw = excluded.potencia_kw, cos_phi = excluded.cos_phi,
-                       horario_inicio = excluded.horario_inicio,
-                       horario_fin = excluded.horario_fin,
-                       factor_arranque = excluded.factor_arranque""",
-                maquinas[["id", "nombre", "area", "potencia_kw", "cos_phi",
-                          "horario_inicio", "horario_fin", "factor_arranque"]]
-                .itertuples(index=False, name=None),
+                f"""INSERT INTO maquinas ({', '.join(columnas)})
+                    VALUES ({', '.join('?' * len(columnas))})
+                    ON CONFLICT(id) DO UPDATE SET {actualizar}""",
+                datos.itertuples(index=False, name=None),
             )
 
 

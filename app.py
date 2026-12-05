@@ -13,7 +13,7 @@ import streamlit as st
 from core.database import (crear_escenario, guardar_alertas, guardar_lecturas,
                            iniciar_bd, leer_historial)
 from core.diagnostico import diagnosticar
-from core.simulador import simular_arranque, totales_planta
+from core.simulador import ficha, simular_arranque, totales_planta
 
 BASE = Path(__file__).parent
 st.set_page_config(page_title="PICOFF", page_icon="⚡", layout="wide")
@@ -111,6 +111,29 @@ with tab_planta:
                          "corriente_a": "A", "potencia_kw": "kW", "cos_phi": "cos φ"}),
         hide_index=True, width="stretch")
 
+    with st.expander("Ficha técnica de las máquinas (datos de ejemplo hasta tener las placas)"):
+        fichas = pd.DataFrame([ficha(m, config) for _, m in maquinas.iterrows()])
+        tabla = maquinas.copy()
+        tabla["corriente_nominal_a"] = fichas["corriente_nominal_a"].round(1)
+        tabla["origen_corriente"] = fichas["corriente_de_placa"].map({True: "placa", False: "calculada"})
+        tabla["factor_arranque_efectivo"] = fichas["factor_arranque_efectivo"].round(1)
+        st.dataframe(
+            tabla[["id", "nombre", "funcion", "area", "potencia_kw", "tension_v", "fases",
+                   "frecuencia_hz", "corriente_nominal_a", "origen_corriente", "cos_phi",
+                   "eficiencia_pct", "factor_arranque", "tipo_arranque", "factor_arranque_efectivo",
+                   "horas_dia", "produccion_kg_h"]]
+            .rename(columns={"id": "ID", "nombre": "Máquina", "funcion": "Función", "area": "Área",
+                             "potencia_kw": "kW", "tension_v": "V", "fases": "Fases",
+                             "frecuencia_hz": "Hz", "corriente_nominal_a": "A nominal",
+                             "origen_corriente": "Origen A", "cos_phi": "cos φ",
+                             "eficiencia_pct": "η %", "factor_arranque": "Factor arranque",
+                             "tipo_arranque": "Tipo arranque",
+                             "factor_arranque_efectivo": "Pico efectivo",
+                             "horas_dia": "h/día", "produccion_kg_h": "kg/h"}),
+            hide_index=True, width="stretch")
+        st.caption("Si la placa trae la corriente nominal, anótala en data/maquinas.csv y se usa esa; "
+                   "si no, se calcula como P / (√3 · V · cos φ · η).")
+
 # ---------- Arranque antes y después ----------
 with tab_arranque:
     pico_sim = tot_sim["corriente_total_a"].max()
@@ -147,13 +170,29 @@ with tab_diag:
 with tab_costos:
     tarifa = config["tarifa_energia_bs_kwh"]
     precio_kvar = config["costo_capacitor_bs_kvar"]
-    horas = config["horas_operacion_mes"]
-    kw_planta = ultimo["potencia_kw"].sum()
+    dias = config["dias_operacion_mes"]
+    # energía de cada máquina con sus propias horas de operación (ficha técnica)
+    consumo = ultimo[["maquina", "nombre", "potencia_kw"]].merge(
+        maquinas[["id", "horas_dia"]], left_on="maquina", right_on="id")
+    sin_horas = consumo[consumo["horas_dia"].isna()]
+    if not sin_horas.empty:
+        st.warning("Faltan las horas de operación de: " + ", ".join(sin_horas["maquina"])
+                   + ". No se cuentan en la energía mensual.")
+    consumo["kwh_mes"] = consumo["potencia_kw"] * consumo["horas_dia"].fillna(0) * dias
+    kwh_mes = consumo["kwh_mes"].sum()
+    c1, c2 = st.columns(2)
+    c1.metric("Energía mensual estimada", f"{kwh_mes:,.0f} kWh",
+              help=f"Σ kW × h/día de cada máquina × {dias} días")
     if tarifa is None:
         st.info("Falta la tarifa real (Bs/kWh) en data/config.json. Helen la completa con su fuente.")
     else:
-        st.metric("Costo mensual estimado de energía", f"Bs {kw_planta * horas * tarifa:,.0f}",
-                  help=f"{kw_planta:.0f} kW × {horas} h × Bs {tarifa}/kWh")
+        c2.metric("Costo mensual estimado de energía", f"Bs {kwh_mes * tarifa:,.0f}",
+                  help=f"{kwh_mes:,.0f} kWh × Bs {tarifa}/kWh")
+    st.dataframe(
+        consumo[["maquina", "nombre", "potencia_kw", "horas_dia", "kwh_mes"]].round(1)
+        .rename(columns={"maquina": "ID", "nombre": "Máquina", "potencia_kw": "kW",
+                         "horas_dia": "h/día", "kwh_mes": "kWh/mes"}),
+        hide_index=True, width="stretch")
     kvar_total = sum(h.get("kvar", 0) for h in hallazgos)
     if kvar_total:
         st.write(f"Capacitores propuestos: **{kvar_total:.1f} kVAr** en total.")
