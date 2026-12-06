@@ -15,7 +15,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from core.database import crear_escenario, guardar_alertas, guardar_lecturas, iniciar_bd
+from core.database import iniciar_bd, listar_maquinas, guardar_escenario_simulado
 from core.diagnostico import diagnosticar
 from core.simulador import ficha, simular_arranque, totales_planta
 
@@ -59,9 +59,7 @@ def preparar_bd():
 def _registrar(escalonado, fallas, lecturas, hallazgos):
     """Guarda una corrida (escenario + lecturas + alertas) en picooff.db."""
     inicio = datetime.now()
-    esc_id = crear_escenario(escalonado, fallas, inicio)
-    guardar_lecturas(lecturas, esc_id, inicio)
-    guardar_alertas(hallazgos, esc_id, inicio)
+    return guardar_escenario_simulado(escalonado, fallas, lecturas, hallazgos, inicio)
 
 
 def _barra_lateral(maquinas):
@@ -88,6 +86,12 @@ def construir_contexto():
     """Corre todo lo necesario para las páginas y lo deja en st.session_state."""
     maquinas, config = cargar_datos()
     preparar_bd()
+    maquinas = maquinas.copy()
+    persistidas = {m["codigo"]: m for m in listar_maquinas(solo_activas=False)}
+    maquinas["limites_diagnostico"] = maquinas["id"].astype(str).map(
+        lambda codigo: persistidas.get(codigo, {}).get("limites_diagnostico", {}))
+    maquinas["tipo_equipo"] = maquinas["id"].astype(str).map(
+        lambda codigo: persistidas.get(codigo, {}).get("tipo_equipo"))
     vacio, sobre, caida = _barra_lateral(maquinas)
     fallas = armar_fallas(vacio, sobre, caida)
 
@@ -100,12 +104,15 @@ def construir_contexto():
     # una sola vez por sesión para no duplicar el historial.
     clave = (vacio, sobre, caida)
     guardados = st.session_state.setdefault("escenarios_guardados", set())
+    ids_guardados = st.session_state.setdefault("ids_escenarios_guardados", {})
     if clave not in guardados:
         try:
-            _registrar(False, fallas, lect_sim, hallazgos)
-            _registrar(True, fallas, lect_esc, hallazgos_esc)
+            ids_guardados[clave] = {
+                "simultaneo": _registrar(False, fallas, lect_sim, hallazgos),
+                "escalonado": _registrar(True, fallas, lect_esc, hallazgos_esc),
+            }
             guardados.add(clave)
-        except sqlite3.Error as e:
+        except (sqlite3.Error, ValueError) as e:
             st.sidebar.warning(f"No se pudo guardar en el historial: {e}")
 
     fichas = {m["id"]: ficha(m, config) for _, m in maquinas.iterrows()}
@@ -113,6 +120,7 @@ def construir_contexto():
         "maquinas": maquinas, "config": config, "fallas": fallas, "fichas": fichas,
         "lect_sim": lect_sim, "tot_sim": tot_sim, "lect_esc": lect_esc, "tot_esc": tot_esc,
         "hallazgos": hallazgos, "hallazgos_esc": hallazgos_esc,
+        "escenario_ids": ids_guardados.get(clave, {}),
         # último segundo del arranque simultáneo: la planta ya en régimen
         "ultimo": lect_sim[lect_sim["t"] == lect_sim["t"].max()].merge(
             maquinas[["id", "nombre", "area"]], left_on="maquina", right_on="id"),
@@ -122,5 +130,7 @@ def construir_contexto():
 
 
 def obtener_contexto():
-    """Lo que calculó app.py en esta ejecución."""
+    """Recupera o reconstruye el contexto compartido."""
+    if "ctx" not in st.session_state:
+        return construir_contexto()
     return st.session_state["ctx"]

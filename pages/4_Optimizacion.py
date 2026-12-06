@@ -4,6 +4,7 @@ import streamlit as st
 
 from components.contexto import obtener_contexto
 from components.tarjetas import banner_escenario, encabezado
+from core.servicio import ejecutar_optimizacion, consultar_historial_optimizaciones
 
 ctx = obtener_contexto()
 config, tot_sim, tot_esc = ctx["config"], ctx["tot_sim"], ctx["tot_esc"]
@@ -33,5 +34,35 @@ fig.add_scatter(x=tot_esc["t"], y=tot_esc["corriente_total_a"], name="Escalonado
 fig.update_layout(title="Corriente total de la planta al arrancar", xaxis_title="Tiempo (s)",
                   yaxis_title="Corriente (A)", height=420, legend=dict(orientation="h"))
 st.plotly_chart(fig, width="stretch")
+
+escenario_id = ctx.get("escenario_ids", {}).get("simultaneo")
+if escenario_id is not None:
+    clave_resultado = f"optimizacion_backend_{escenario_id}"
+    if clave_resultado not in st.session_state:
+        energia_simulada_kwh = float(tot_sim["potencia_total_kw"].sum()) / 3600
+        parametros = {
+            "demanda_actual_kw": float(kw_sim), "energia_actual_kwh": energia_simulada_kwh,
+            "potencia_vacio_kw": 0.0, "horas_vacio": 0.0,
+            "reduccion_demanda_kw": max(float(kw_sim - kw_esc), 0.0),
+            "origen_datos": "simulado",
+        }
+        st.session_state[clave_resultado] = ejecutar_optimizacion(escenario_id, parametros)
+    resultado = st.session_state[clave_resultado]
+    st.subheader("Recomendaciones guardadas por el backend")
+    st.caption("DATOS DE PRUEBA: los escenarios son simulados. Sin tarifas verificadas no se calcula un ahorro monetario.")
+    for recomendacion in resultado["recomendaciones"]:
+        st.write({
+            "ID de historial": recomendacion["id"], "Estrategia": recomendacion["estrategia"],
+            "Demanda antes (kW)": recomendacion["demanda_antes_kw"],
+            "Demanda después (kW)": recomendacion["demanda_despues_kw"],
+            "Energía antes (kWh)": recomendacion["energia_antes_kwh"],
+            "Energía después (kWh)": recomendacion["energia_despues_kwh"],
+            "Ahorro · ESTIMACIÓN DE PRUEBA (Bs)": recomendacion["ahorro_estimado_bs"],
+            "Origen": recomendacion["origen_datos"], "Supuestos": recomendacion["supuestos"],
+        })
+    historial = consultar_historial_optimizaciones(escenario_id=escenario_id)
+    st.caption(f"Historial persistente: {historial['cantidad']} recomendación(es) para este escenario.")
+else:
+    st.info("El escenario aún no está persistido; no se registran recomendaciones de optimización.")
 st.caption(f"Propuesta: arrancar las máquinas con {config['retardo_escalonado_s']} s de diferencia, "
            "de la más grande a la más chica o según el proceso.")

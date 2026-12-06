@@ -7,6 +7,7 @@ from plotly.subplots import make_subplots
 from components.contexto import obtener_contexto
 from components.semaforo import estado_maquina, hallazgos_de_maquina, semaforo_html
 from components.tarjetas import banner_escenario, encabezado
+from components.arduino_panel import mostrar_panel_arduino
 
 ctx = obtener_contexto()
 maquinas, config, hallazgos = ctx["maquinas"], ctx["config"], ctx["hallazgos"]
@@ -84,3 +85,6 @@ for h in problemas:
     caja = st.error if h["severidad"] == "Alta" else st.warning
     caja(f"**{h['problema']}** · {h['detalle']}\n\n*Causa probable:* {h['causa']}\n\n"
          f"*Recomendación:* {h['propuesta']}")
+
+# ---------- Selector f?sico Arduino ----------
+mostrar_panel_arduino(mid)

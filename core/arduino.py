@@ -1,7 +1,20 @@
 from time import sleep
 import re
 
-import serial
+try:
+    import serial
+except ImportError:  # Permite ejecutar el contrato con un puerto simulado.
+    class _SerialNoDisponible(Exception):
+        pass
+
+    class _SerialSinPyserial:
+        SerialException = _SerialNoDisponible
+
+        @staticmethod
+        def Serial(**kwargs):
+            raise _SerialNoDisponible("pyserial no está instalado; no hay conexión física disponible.")
+
+    serial = _SerialSinPyserial()
 
 
 ESCENARIOS_ARDUINO = {

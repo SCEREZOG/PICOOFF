@@ -51,6 +51,16 @@ print("Copia temporal:", ruta_copia)
 print("La base original no será modificada.\n")
 
 try:
+    def migraciones_repetibles():
+        tablas = ("maquinas", "escenarios", "lecturas", "diagnosticos", "alertas", "optimizaciones")
+        antes = {tabla: contar(tabla) for tabla in tablas}
+        db.iniciar_bd()
+        db.iniciar_bd()
+        despues = {tabla: contar(tabla) for tabla in tablas}
+        exigir(antes == despues, f"La migración modificó/eliminó registros: {antes} -> {despues}")
+
+    prueba("Migraciones repetibles sin pérdida del historial", migraciones_repetibles)
+
     # 1. INTEGRIDAD
     def integridad():
         with db.conectar() as con:

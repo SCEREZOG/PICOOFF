@@ -5,6 +5,13 @@
   "tolerancia_frecuencia_hz": 0.5,
   "fp_minimo": 0.90,
   "fp_objetivo": 0.95,
+  "reglas_diagnostico": {
+    "corriente_a": {"nombre": "Corriente", "tipo_anomalia": "Sobrecorriente", "referencia_maquina": "corriente_nominal_a", "unidad": "A", "severidad_media_pct": 0, "severidad_alta_pct": 0.25, "recomendacion": "Confirmar la corriente con un instrumento adecuado y contrastarla con la corriente de placa y las condiciones de carga."},
+    "tension_v": {"nombre": "Tensión", "tipo_anomalia": "Tensión fuera de rango", "referencia_maquina": "tension_nominal_v", "tolerancia_pct": 0.10, "unidad": "V", "severidad_media_pct": 0, "severidad_alta_pct": 0.10, "recomendacion": "Repetir la medición fase a fase y contrastar el umbral con la placa y el criterio de operación aplicable."},
+    "frecuencia_hz": {"nombre": "Frecuencia", "tipo_anomalia": "Frecuencia fuera de rango", "referencia_maquina": "frecuencia_nominal_hz", "tolerancia_absoluta": 0.5, "unidad": "Hz", "severidad_media_pct": 0, "severidad_alta_pct": 0.10, "recomendacion": "Confirmar la frecuencia de alimentación y el límite especificado para el equipo."},
+    "factor_potencia": {"nombre": "Factor de potencia", "tipo_anomalia": "Factor de potencia bajo", "minimo": 0.90, "unidad": "1", "severidad_media_pct": 0, "severidad_alta_pct": 0.25, "recomendacion": "Validar el factor de potencia medido y evaluar el sistema con datos de operación antes de proponer compensación."},
+    "potencia_activa_kw": {"nombre": "Potencia activa", "referencia_maquina": "potencia_kw", "tolerancia_pct": 0.10, "unidad": "kW", "severidad_media_pct": 0, "severidad_alta_pct": 0.25, "recomendacion": "Confirmar la potencia medida y que la referencia corresponda a la misma magnitud de placa y condición operativa."}
+  },
   "retardo_escalonado_s": 30,
   "duracion_simulacion_s": 300,
   "caida_tension_por_amper": 0.02,
@@ -19,5 +26,9 @@
   "cargo_demanda_bs_kw": null,
   "costo_capacitor_bs_kvar": null,
   "dias_operacion_mes": 25,
-  "_nota": "Los valores null los completa Helen con la tarifa real y precios con fuente. multiplicador_arranque reduce el factor_arranque de la ficha según el tipo de arranque (pico efectivo = factor × multiplicador, mínimo 1). Los datos de máquinas en data/maquinas.csv son de ejemplo hasta tener las placas reales."
+  "tarifas": {
+    "catalogo": [],
+    "nota": "Registrar tarifas por empresa, distribuidora, categoría, nivel de tensión y vigencia desde fuentes oficiales o facturas verificadas. Este catálogo está vacío; no contiene valores CRE asumidos."
+  },
+  "_nota": "No se cargan tarifas vigentes sin verificación documental. Los valores nulos no deben interpretarse como tarifa cero. Los datos de máquinas en data/maquinas.csv son de ejemplo hasta tener las placas reales."
 }
