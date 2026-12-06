@@ -1,4 +1,4 @@
-import math
+﻿import math
 
 from core.database import (
     listar_maquinas,
@@ -12,7 +12,7 @@ from core.diagnostico import analizar_lectura
 from core.optimizacion import generar_recomendaciones
 
 
-def ejecutar_analisis(maquina_id, tipo_escenario="normal", duracion_h=1.0):
+def ejecutar_analisis(maquina_id, tipo_escenario="normal", duracion_h=1.0, codigo_arduino=None):
     """
     Ejecuta un análisis y guarda todos sus resultados
     en una única transacción de base de datos.
@@ -33,6 +33,12 @@ def ejecutar_analisis(maquina_id, tipo_escenario="normal", duracion_h=1.0):
         raise ValueError("La duración debe ser mayor que cero.")
 
     tipo_escenario = tipo_escenario.strip()
+
+    if codigo_arduino is not None:
+        if isinstance(codigo_arduino, bool) or not isinstance(codigo_arduino, int):
+            raise ValueError("El c?digo Arduino debe ser un n?mero entero.")
+        if codigo_arduino not in (1, 2, 3, 4, 5):
+            raise ValueError("C?digo Arduino inv?lido. Valores permitidos: 1 a 5.")
 
     maquinas = listar_maquinas(solo_activas=True)
 
@@ -62,7 +68,8 @@ def ejecutar_analisis(maquina_id, tipo_escenario="normal", duracion_h=1.0):
         nombre_escenario=(
             f"Simulación: {maquina['nombre']} - {tipo_escenario}"
         ),
-        descripcion="Escenario generado por PICOFF"
+        descripcion="Escenario generado por PICOFF",
+        codigo_arduino=codigo_arduino
     )
 
     diagnosticos_guardados = []
@@ -87,7 +94,8 @@ def ejecutar_analisis(maquina_id, tipo_escenario="normal", duracion_h=1.0):
         "escenario": {
             "id": guardado["escenario_id"],
             "tipo": tipo_escenario,
-            "duracion_h": duracion_h
+            "duracion_h": duracion_h,
+            "codigo_arduino": codigo_arduino
         },
         "lectura": {
             "id": guardado["lectura_id"],
@@ -151,10 +159,10 @@ def consultar_historial_optimizaciones(escenario_id=None, limite=500):
 from core.economia import calcular_factura, comparar_facturas
 
 def calcular_estimacion_economica(parametros):
-    """Calcula una estimación de factura con los parámetros ingresados."""
+    """Calcula una estimaciÃ³n de factura con los parÃ¡metros ingresados."""
 
     if not isinstance(parametros, dict):
-        raise ValueError("Los parámetros deben ser un diccionario.")
+        raise ValueError("Los parÃ¡metros deben ser un diccionario.")
 
     resultado = calcular_factura(**parametros)
 
@@ -164,22 +172,10 @@ def calcular_estimacion_economica(parametros):
     }
 
 
-def calcular_estimacion_economica(parametros):
-    """Calcula una estimación de factura con los parámetros ingresados."""
-
-    if not isinstance(parametros, dict):
-        raise ValueError("Los parámetros deben ser un diccionario.")
-
-    resultado = calcular_factura(**parametros)
-
-    return {
-        "estado": "completado",
-        "factura": resultado
-    }
 
 
 def comparar_escenarios_economicos(factura_antes, factura_despues):
-    """Compara dos estimaciones económicas."""
+    """Compara dos estimaciones econÃ³micas."""
 
     resultado = comparar_facturas(factura_antes, factura_despues)
 
@@ -187,4 +183,34 @@ def comparar_escenarios_economicos(factura_antes, factura_despues):
         "estado": "completado",
         "comparacion": resultado
     }
+
+def ejecutar_analisis_arduino(arduino, maquina_id, duracion_h=1.0):
+    """
+    Lee una selecci?n nueva del Arduino y ejecuta su an?lisis.
+    Si no hay una selecci?n nueva, no guarda ning?n registro.
+    """
+
+    from core.arduino import ArduinoPICOFF
+
+    if not isinstance(arduino, ArduinoPICOFF):
+        raise ValueError("Debe proporcionar una instancia de ArduinoPICOFF.")
+
+    seleccion = arduino.leer_mensaje()
+
+    if seleccion is None:
+        return {
+            "estado": "sin_seleccion_nueva",
+            "mensaje": "No se recibi? un cambio de escenario."
+        }
+
+    resultado = ejecutar_analisis(
+        maquina_id=maquina_id,
+        tipo_escenario=seleccion["tipo_escenario"],
+        duracion_h=duracion_h,
+        codigo_arduino=seleccion["codigo_arduino"]
+    )
+
+    resultado["origen_seleccion"] = "arduino"
+
+    return resultado
 
