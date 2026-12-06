@@ -1,12 +1,19 @@
-"""Semáforo de estado: verde (sin problemas), amarillo (severidad media)
-y rojo (severidad alta). El color sale del diagnóstico, no de una regla aparte,
-así el semáforo y las alertas nunca se contradicen."""
+"""Semáforo de estado con los colores de la línea gráfica: Normal (verde),
+Alerta (ámbar) y Crítico (rojo). Cada estado lleva su palabra, para que se
+distinga sin depender solo del color. El estado sale del diagnóstico del
+backend, así el semáforo y las alertas nunca se contradicen."""
+from components.marca import ALERTA, CRITICO, NORMAL
 
-COLORES = {"verde": "#2E9D57", "amarillo": "#E0A800", "rojo": "#C62828"}
-TEXTOS = {"verde": "Normal", "amarillo": "Atención", "rojo": "Crítico"}
+COLORES = {"verde": NORMAL, "amarillo": ALERTA, "rojo": CRITICO}
+TEXTOS = {"verde": "Normal", "amarillo": "Alerta", "rojo": "Crítico"}
+
+
+def estado_de_severidad(severidad):
+    return "rojo" if str(severidad).capitalize() == "Alta" else "amarillo"
 
 
 def _estado_por_severidades(severidades):
+    severidades = {str(s).capitalize() for s in severidades}
     if "Alta" in severidades:
         return "rojo"
     if severidades:                     # Media o Baja
@@ -14,25 +21,23 @@ def _estado_por_severidades(severidades):
     return "verde"
 
 
-def hallazgos_de_maquina(id_maquina, hallazgos):
-    """Hallazgos de una máquina. El diagnóstico las nombra "M3 Ventilador...",
-    por eso se compara el primer bloque del texto con el id."""
-    return [h for h in hallazgos if h["maquina"].split(" ", 1)[0] == id_maquina]
+def hallazgos_de_maquina(codigo, diagnosticos):
+    """Diagnósticos de una máquina (por su código, por ejemplo "M3")."""
+    return [d for d in diagnosticos if d.get("maquina_codigo") == codigo]
 
 
-def estado_maquina(id_maquina, hallazgos):
-    return _estado_por_severidades({h["severidad"] for h in hallazgos_de_maquina(id_maquina, hallazgos)})
+def estado_maquina(codigo, diagnosticos):
+    return _estado_por_severidades({d["severidad"] for d in hallazgos_de_maquina(codigo, diagnosticos)})
 
 
-def estado_planta(hallazgos):
-    """El peor estado entre todos los hallazgos (de planta y de máquinas)."""
-    return _estado_por_severidades({h["severidad"] for h in hallazgos})
+def estado_planta(diagnosticos):
+    """El peor estado entre todas las máquinas."""
+    return _estado_por_severidades({d["severidad"] for d in diagnosticos})
 
 
-def semaforo_html(estado, texto=None, tamano=14):
-    """Círculo de color con su texto, para usar dentro de st.markdown(..., unsafe_allow_html=True)."""
+def semaforo_html(estado, texto=None, tamano=None):
+    """Estado como punto de color + palabra, para st.markdown(..., unsafe_allow_html=True)."""
     texto = TEXTOS[estado] if texto is None else texto
-    return (f'<span style="display:inline-flex;align-items:center;gap:6px;">'
-            f'<span style="width:{tamano}px;height:{tamano}px;border-radius:50%;'
-            f'background:{COLORES[estado]};display:inline-block;"></span>'
-            f'<span style="color:{COLORES[estado]};font-weight:600;">{texto}</span></span>')
+    escala = f' style="font-size:{tamano / 16:.2f}rem"' if tamano else ""
+    return (f'<span class="pc-estado"{escala}><i style="background:{COLORES[estado]}"></i>'
+            f'{texto}</span>')

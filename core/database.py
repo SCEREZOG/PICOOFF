@@ -188,7 +188,7 @@ def iniciar_bd(maquinas=None):
         ON escenarios(fecha_inicio);
         """)
 
-        # Migraci?n segura para bases de datos existentes.
+        # Migración segura para bases de datos existentes.
         columnas = {
             fila["name"]
             for fila in db.execute("PRAGMA table_info(maquinas)").fetchall()
@@ -562,10 +562,10 @@ def guardar_analisis_completo(
     codigo_arduino=None
 ):
     """
-    Guarda escenario, lectura, diagn?sticos y alertas
-    dentro de una ?nica transacci?n SQLite.
+    Guarda escenario, lectura, diagnósticos y alertas
+    dentro de una única transacción SQLite.
 
-    Si una operaci?n falla, se revierten todas.
+    Si una operación falla, se revierten todas.
     """
 
     _validar_id("máquina", maquina_id)
@@ -629,7 +629,7 @@ def guardar_analisis_completo(
         )
         lectura_id = cursor.lastrowid
 
-        # 3. Registrar diagn?sticos y sus alertas.
+        # 3. Registrar diagnósticos y sus alertas.
         campos_diagnostico = (
             "tipo_anomalia",
             "severidad",
@@ -676,8 +676,8 @@ def guardar_analisis_completo(
                 (diagnostico_id,)
             )
 
-        # La conexi?n confirma todo al salir correctamente.
-        # Si ocurre una excepci?n, conectar() revierte la operaci?n.
+        # La conexión confirma todo al salir correctamente.
+        # Si ocurre una excepción, conectar() revierte la operación.
 
     return {
         "escenario_id": escenario_id,
@@ -710,10 +710,10 @@ def _validar_valores_lectura(datos):
 
 
 def consultar_alertas(estado=None, maquina_id=None, limite=500):
-    """Consulta alertas con sus diagn?sticos y datos de m?quina."""
+    """Consulta alertas con sus diagnósticos y datos de máquina."""
 
     if isinstance(limite, bool) or not isinstance(limite, int) or limite <= 0:
-        raise ValueError("El l?mite debe ser un entero mayor que cero.")
+        raise ValueError("El límite debe ser un entero mayor que cero.")
 
     consulta = """
         SELECT
@@ -749,13 +749,13 @@ def consultar_alertas(estado=None, maquina_id=None, limite=500):
     if estado is not None:
         estados_validos = ("abierta", "en_revision", "resuelta")
         if estado not in estados_validos:
-            raise ValueError("Estado de alerta no v?lido.")
+            raise ValueError("Estado de alerta no válido.")
         condiciones.append("a.estado = ?")
         parametros.append(estado)
 
     if maquina_id is not None:
         if isinstance(maquina_id, bool) or not isinstance(maquina_id, int):
-            raise ValueError("El ID de m?quina debe ser entero.")
+            raise ValueError("El ID de máquina debe ser entero.")
         condiciones.append("d.maquina_id = ?")
         parametros.append(maquina_id)
 
@@ -773,7 +773,7 @@ def consultar_alertas(estado=None, maquina_id=None, limite=500):
 
 
 def actualizar_estado_alerta(alerta_id, estado, observacion=None):
-    """Actualiza el estado de una alerta y conserva su observaci?n."""
+    """Actualiza el estado de una alerta y conserva su observación."""
 
     if not isinstance(alerta_id, int) and hasattr(alerta_id, "__iter__"):
         return all(actualizar_estado_alerta(int(x), estado, observacion) for x in alerta_id)
@@ -783,10 +783,10 @@ def actualizar_estado_alerta(alerta_id, estado, observacion=None):
 
     estados_validos = ("abierta", "en_revision", "resuelta")
     if estado not in estados_validos:
-        raise ValueError("Estado de alerta no v?lido.")
+        raise ValueError("Estado de alerta no válido.")
 
     if observacion is not None and not isinstance(observacion, str):
-        raise ValueError("La observaci?n debe ser texto.")
+        raise ValueError("La observación debe ser texto.")
 
     with conectar() as db:
         if estado == "resuelta":
@@ -816,10 +816,10 @@ def actualizar_estado_alerta(alerta_id, estado, observacion=None):
 
 
 def consultar_diagnosticos(maquina_id=None, severidad=None, limite=500):
-    """Consulta el historial de diagn?sticos con filtros opcionales."""
+    """Consulta el historial de diagnósticos con filtros opcionales."""
 
     if isinstance(limite, bool) or not isinstance(limite, int) or limite <= 0:
-        raise ValueError("El l?mite debe ser un entero mayor que cero.")
+        raise ValueError("El límite debe ser un entero mayor que cero.")
 
     consulta = """
         SELECT
@@ -841,13 +841,13 @@ def consultar_diagnosticos(maquina_id=None, severidad=None, limite=500):
 
     if maquina_id is not None:
         if isinstance(maquina_id, bool) or not isinstance(maquina_id, int):
-            raise ValueError("El ID de m?quina debe ser entero.")
+            raise ValueError("El ID de máquina debe ser entero.")
         condiciones.append("d.maquina_id = ?")
         parametros.append(maquina_id)
 
     if severidad is not None:
         if not isinstance(severidad, str) or not severidad.strip():
-            raise ValueError("La severidad debe ser un texto v?lido.")
+            raise ValueError("La severidad debe ser un texto válido.")
         condiciones.append("LOWER(d.severidad) = LOWER(?)")
         parametros.append(severidad.strip())
 
@@ -892,12 +892,12 @@ def _normalizar_optimizacion(datos):
             continue
 
         if isinstance(valor, bool):
-            raise ValueError(f"{campo} debe ser num?rico.")
+            raise ValueError(f"{campo} debe ser numérico.")
 
         try:
             numero = float(valor)
         except (TypeError, ValueError):
-            raise ValueError(f"{campo} debe ser num?rico.")
+            raise ValueError(f"{campo} debe ser numérico.")
 
         import math
         if not math.isfinite(numero):
@@ -945,7 +945,7 @@ def consultar_optimizaciones(escenario_id=None, limite=500):
     """Consulta el historial persistente de optimizaciones."""
 
     if isinstance(limite, bool) or not isinstance(limite, int) or limite <= 0:
-        raise ValueError("El l?mite debe ser un entero positivo.")
+        raise ValueError("El límite debe ser un entero positivo.")
 
     if escenario_id is not None:
         if isinstance(escenario_id, bool) or not isinstance(escenario_id, int):
