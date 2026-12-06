@@ -1,0 +1,31 @@
+[   92382ms] [WARNING] WebSocket onclose: code=1006 (abnormal closure), reason="(no close reason)", wasClean=false, state=CONNECTED @ http://127.0.0.1:8765/static/js/index.B9VuHhD9.js:35
+[   92706ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/health:1
+[   92711ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/host-config:1
+[   92822ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/health:1
+[   92824ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/host-config:1
+[   93009ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/health:1
+[   93011ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/host-config:1
+[   93380ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/health:1
+[   93383ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/host-config:1
+[   93956ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/health:1
+[   93958ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/host-config:1
+[   95143ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/health:1
+[   95144ms] [ERROR] Client Error in reaching server endpoint - No response received when attempting to reach /_stcore/health @ http://127.0.0.1:8765/static/js/index.B9VuHhD9.js:34
+[   95146ms] [ERROR] Streamlit server is not responding. Are you connected to the internet? @ http://127.0.0.1:8765/static/js/index.B9VuHhD9.js:38
+[   95152ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/host-config:1
+[   97609ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/health:1
+[   97610ms] [ERROR] Client Error in reaching server endpoint - No response received when attempting to reach /_stcore/health @ http://127.0.0.1:8765/static/js/index.B9VuHhD9.js:34
+[   97613ms] [ERROR] Streamlit server is not responding. Are you connected to the internet? @ http://127.0.0.1:8765/static/js/index.B9VuHhD9.js:38
+[   97634ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/host-config:1
+[  100929ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/health:1
+[  100932ms] [ERROR] Client Error in reaching server endpoint - No response received when attempting to reach /_stcore/health @ http://127.0.0.1:8765/static/js/index.B9VuHhD9.js:34
+[  100933ms] [ERROR] Streamlit server is not responding. Are you connected to the internet? @ http://127.0.0.1:8765/static/js/index.B9VuHhD9.js:38
+[  100957ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/host-config:1
+[  104093ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/health:1
+[  104093ms] [ERROR] Client Error in reaching server endpoint - No response received when attempting to reach /_stcore/health @ http://127.0.0.1:8765/static/js/index.B9VuHhD9.js:34
+[  104094ms] [ERROR] Streamlit server is not responding. Are you connected to the internet? @ http://127.0.0.1:8765/static/js/index.B9VuHhD9.js:38
+[  104107ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/host-config:1
+[  108136ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/health:1
+[  108137ms] [ERROR] Client Error in reaching server endpoint - No response received when attempting to reach /_stcore/health @ http://127.0.0.1:8765/static/js/index.B9VuHhD9.js:34
+[  108137ms] [ERROR] Streamlit server is not responding. Are you connected to the internet? @ http://127.0.0.1:8765/static/js/index.B9VuHhD9.js:38
+[  108150ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8765/_stcore/host-config:1

@@ -1,0 +1,53 @@
+- generic [ref=e2]:
+  - link "Skip to main content" [ref=e3] [cursor=pointer]:
+    - /url: "#stMain"
+  - region "Sidebar" [ref=e17]:
+    - generic [ref=e18]:
+      - navigation "App pages" [ref=e20]:
+        - list [ref=e21]:
+          - listitem [ref=e88]:
+            - link [ref=e90] [cursor=pointer]:
+              - /url: http://127.0.0.1:8765/
+              - generic [aria-hidden] [ref=e93]: factory
+              - paragraph [ref=e96]: Planta
+          - listitem [ref=e97]:
+            - link [ref=e99] [cursor=pointer]:
+              - /url: http://127.0.0.1:8765/Monitoreo
+              - generic [aria-hidden] [ref=e102]: monitoring
+              - paragraph [ref=e105]: Monitoreo
+          - listitem [ref=e106]:
+            - link [ref=e108] [cursor=pointer]:
+              - /url: http://127.0.0.1:8765/Diagnostico
+              - generic [aria-hidden] [ref=e111]: troubleshoot
+              - paragraph [ref=e114]: Diagnóstico
+          - listitem [ref=e115]:
+            - link [ref=e117] [cursor=pointer]:
+              - /url: http://127.0.0.1:8765/Optimizacion
+              - generic [aria-hidden] [ref=e120]: trending_down
+              - paragraph [ref=e123]: Optimización
+          - listitem [ref=e124]:
+            - link [ref=e126] [cursor=pointer]:
+              - /url: http://127.0.0.1:8765/Analisis_Economico
+              - generic [aria-hidden] [ref=e129]: payments
+              - paragraph [ref=e132]: Análisis económico
+          - listitem [ref=e133]:
+            - link [ref=e135] [cursor=pointer]:
+              - /url: http://127.0.0.1:8765/Alertas
+              - generic [aria-hidden] [ref=e138]: notifications
+              - paragraph [ref=e141]: Alertas e historial
+      - generic [ref=e144]:
+        - heading "Escenario" [level=1] [ref=e148]
+        - paragraph [ref=e153]: Datos simulados (gemelo digital). Provoca un problema y mira el diagnóstico.
+        - paragraph [ref=e164]:
+          - text: "Origen del escenario:"
+          - strong [ref=e165]: manual
+          - text: · DIP switch (Arduino) pendiente
+  - generic [ref=e4]:
+    - banner [ref=e67]:
+      - generic [ref=e70]:
+        - generic [ref=e72]:
+          - img "Running..." [ref=e73]
+          - button "Stop" [ref=e78] [cursor=pointer]
+        - button "Deploy" [ref=e80] [cursor=pointer]
+        - button "Main menu" [ref=e84] [cursor=pointer]
+    - main [ref=e5]

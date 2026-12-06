@@ -1,0 +1,193 @@
+- generic [ref=e2]:
+  - link "Skip to main content" [ref=e3] [cursor=pointer]:
+    - /url: "#stMain"
+  - region "Sidebar" [ref=e17]:
+    - generic [ref=e18]:
+      - button "Collapse sidebar" [expanded] [ref=e207] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e209]: keyboard_double_arrow_left
+      - navigation "App pages" [ref=e20]:
+        - list [ref=e21]:
+          - listitem [ref=e88]:
+            - link [ref=e90] [cursor=pointer]:
+              - /url: http://127.0.0.1:8765/
+              - generic [aria-hidden] [ref=e93]: factory
+              - paragraph [ref=e96]: Planta
+          - listitem [ref=e97]:
+            - link [ref=e99] [cursor=pointer]:
+              - /url: http://127.0.0.1:8765/Monitoreo
+              - generic [aria-hidden] [ref=e102]: monitoring
+              - paragraph [ref=e105]: Monitoreo
+          - listitem [ref=e106]:
+            - link [ref=e108] [cursor=pointer]:
+              - /url: http://127.0.0.1:8765/Diagnostico
+              - generic [aria-hidden] [ref=e111]: troubleshoot
+              - paragraph [ref=e114]: Diagnóstico
+          - listitem [ref=e115]:
+            - link [ref=e117] [cursor=pointer]:
+              - /url: http://127.0.0.1:8765/Optimizacion
+              - generic [aria-hidden] [ref=e120]: trending_down
+              - paragraph [ref=e123]: Optimización
+          - listitem [ref=e124]:
+            - link [active] [ref=e126] [cursor=pointer]:
+              - /url: http://127.0.0.1:8765/Analisis_Economico
+              - generic [aria-hidden] [ref=e129]: payments
+              - paragraph [ref=e132]: Análisis económico
+          - listitem [ref=e133]:
+            - link [ref=e135] [cursor=pointer]:
+              - /url: http://127.0.0.1:8765/Alertas
+              - generic [aria-hidden] [ref=e138]: notifications
+              - paragraph [ref=e141]: Alertas e historial
+      - generic [ref=e144]:
+        - heading "Escenario" [level=1] [ref=e148]
+        - paragraph [ref=e153]: Datos simulados (gemelo digital). Provoca un problema y mira el diagnóstico.
+        - generic [ref=e169]:
+          - paragraph [ref=e173]: Motor en vacío
+          - group [ref=e175]:
+            - combobox "Motor en vacío" [ref=e176]: Ninguno
+            - button "Open" [ref=e177] [cursor=pointer]
+        - generic [ref=e181]:
+          - paragraph [ref=e185]: Motor con sobrecorriente
+          - group [ref=e187]:
+            - combobox "Motor con sobrecorriente" [ref=e188]: Ninguno
+            - button "Open" [ref=e189] [cursor=pointer]
+        - generic [ref=e194] [cursor=pointer]:
+          - checkbox "Caída de tensión en la red" [ref=e196]
+          - paragraph [ref=e202]: Caída de tensión en la red
+        - paragraph [ref=e164]:
+          - text: "Origen del escenario:"
+          - strong [ref=e165]: manual
+          - text: · DIP switch (Arduino) pendiente
+        - alert [ref=e212]:
+          - paragraph [ref=e216]: "No se pudo guardar en el historial: El diagnóstico necesita anomalía, severidad y recomendación."
+  - generic [ref=e4]:
+    - banner [ref=e67]:
+      - generic [ref=e70]:
+        - generic [ref=e72]:
+          - img "Running..." [ref=e73]
+          - button "Stop" [ref=e78] [cursor=pointer]
+        - button "Deploy" [ref=e80] [cursor=pointer]
+        - button "Main menu" [ref=e84] [cursor=pointer]
+    - main [ref=e5]:
+      - generic [ref=e7]:
+        - heading "⚡ Planta" [level=1] [ref=e224]:
+          - text: ⚡ Planta
+          - generic [ref=e225]:
+            - link "Link to heading":
+              - /url: "#planta"
+        - paragraph [ref=e230]: PICOFF · Monitoreo, diagnóstico y ahorro eléctrico · datos simulados
+        - status [ref=e233]:
+          - paragraph [ref=e237]:
+            - strong [ref=e238]: "Escenario activo:"
+            - text: operación normal
+        - generic [ref=e245]:
+          - generic [ref=e250]:
+            - paragraph [ref=e254]: Potencia activa
+            - paragraph [ref=e257]: 176 kW
+          - generic [ref=e262]:
+            - paragraph [ref=e266]: Potencia reactiva
+            - paragraph [ref=e269]: 110 kVAr
+          - generic [ref=e274]:
+            - paragraph [ref=e278]: Corriente total
+            - paragraph [ref=e281]: 316 A
+          - generic [ref=e286]:
+            - generic [ref=e287]:
+              - paragraph [ref=e290]: Factor de potencia
+              - button "Help for Factor de potencia" [ref=e294] [cursor=pointer]
+            - paragraph [ref=e300]: "0.85"
+          - generic [ref=e305]:
+            - paragraph [ref=e309]: Tensión
+            - paragraph [ref=e312]: 380 V
+          - generic [ref=e317]:
+            - paragraph [ref=e321]: Frecuencia
+            - paragraph [ref=e324]: 50.00 Hz
+        - heading "Máquinas" [level=3] [ref=e329]:
+          - text: Máquinas
+          - generic [ref=e330]:
+            - link "Link to heading":
+              - /url: "#maquinas"
+        - generic [ref=e332]:
+          - generic [ref=e334]:
+            - generic [ref=e336]:
+              - generic [ref=e348]:
+                - paragraph [ref=e355]:
+                  - strong [ref=e356]: "13.2"
+                  - text: kW
+                  - strong [ref=e357]: "23.7"
+                  - text: A
+                - paragraph [ref=e364]:
+                  - text: cos φ
+                  - strong [ref=e365]: "0.85"
+                  - text: carga
+                  - strong [ref=e366]: 80 %
+              - paragraph [ref=e371]: Factor de potencia bajo · Potencia activa fuera de límite
+            - generic [ref=e375]:
+              - generic [ref=e387]:
+                - paragraph [ref=e394]:
+                  - strong [ref=e395]: "47.1"
+                  - text: kW
+                  - strong [ref=e396]: "83.1"
+                  - text: A
+                - paragraph [ref=e403]:
+                  - text: cos φ
+                  - strong [ref=e404]: "0.86"
+                  - text: carga
+                  - strong [ref=e405]: 80 %
+              - paragraph [ref=e410]: Factor de potencia bajo · Potencia activa fuera de límite
+          - generic [ref=e414]:
+            - generic [ref=e416]:
+              - generic [ref=e428]:
+                - paragraph [ref=e435]:
+                  - strong [ref=e436]: "19.2"
+                  - text: kW
+                  - strong [ref=e437]: "33.9"
+                  - text: A
+                - paragraph [ref=e444]:
+                  - text: cos φ
+                  - strong [ref=e445]: "0.86"
+                  - text: carga
+                  - strong [ref=e446]: 80 %
+              - paragraph [ref=e451]: Factor de potencia bajo · Potencia activa fuera de límite
+            - generic [ref=e455]:
+              - generic [ref=e467]:
+                - paragraph [ref=e474]:
+                  - strong [ref=e475]: "26.0"
+                  - text: kW
+                  - strong [ref=e476]: "46.5"
+                  - text: A
+                - paragraph [ref=e483]:
+                  - text: cos φ
+                  - strong [ref=e484]: "0.85"
+                  - text: carga
+                  - strong [ref=e485]: 80 %
+              - paragraph [ref=e490]: Factor de potencia bajo · Potencia activa fuera de límite
+          - generic [ref=e494]:
+            - generic [ref=e496]:
+              - generic [ref=e508]:
+                - paragraph [ref=e515]:
+                  - strong [ref=e516]: "31.9"
+                  - text: kW
+                  - strong [ref=e517]: "57.8"
+                  - text: A
+                - paragraph [ref=e524]:
+                  - text: cos φ
+                  - strong [ref=e525]: "0.84"
+                  - text: carga
+                  - strong [ref=e526]: 80 %
+              - paragraph [ref=e531]: Factor de potencia bajo · Potencia activa fuera de límite
+            - generic [ref=e535]:
+              - generic [ref=e547]:
+                - paragraph [ref=e554]:
+                  - strong [ref=e555]: "38.7"
+                  - text: kW
+                  - strong [ref=e556]: "70.8"
+                  - text: A
+                - paragraph [ref=e563]:
+                  - text: cos φ
+                  - strong [ref=e564]: "0.83"
+                  - text: carga
+                  - strong [ref=e565]: 80 %
+              - paragraph [ref=e570]: Factor de potencia bajo · Potencia activa fuera de límite
+        - group [ref=e575]:
+          - generic [ref=e577] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e579]: keyboard_arrow_right
+            - paragraph [ref=e582]: Ficha técnica de las máquinas (datos de ejemplo hasta tener las placas)
