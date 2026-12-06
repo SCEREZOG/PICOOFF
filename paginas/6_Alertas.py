@@ -11,7 +11,7 @@ from core.database import actualizar_estado_alerta, consultar_alertas, consultar
 ESTADOS = ["abierta", "en_revision", "resuelta"]
 
 obtener_contexto()          # asegura que el escenario activado ya quedó guardado
-encabezado("Alertas e historial")
+encabezado("Alertas", "Cada anomalía registrada, su seguimiento y las lecturas guardadas.")
 
 alertas = pd.DataFrame(consultar_alertas(limite=2000))
 if alertas.empty:
@@ -21,7 +21,8 @@ alertas["severidad"] = alertas["severidad"].astype(str).str.capitalize()
 alertas["maquina_txt"] = alertas["maquina_codigo"] + " · " + alertas["maquina"]
 
 abiertas = alertas["estado"] != "resuelta"
-c1, c2, c3, c4 = st.columns(4)
+with st.container(border=True):
+    c1, c2, c3, c4 = st.columns(4)
 c1.metric("Alertas abiertas", int((alertas["estado"] == "abierta").sum()))
 c2.metric("Críticas sin resolver", int((abiertas & (alertas["severidad"] == "Alta")).sum()))
 c3.metric("En revisión", int((alertas["estado"] == "en_revision").sum()))

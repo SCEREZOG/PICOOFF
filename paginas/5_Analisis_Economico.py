@@ -11,7 +11,7 @@ from core.servicio import calcular_estimacion_economica, comparar_escenarios_eco
 ctx = obtener_contexto()
 config = ctx["config"]
 
-encabezado("Análisis económico")
+encabezado("Análisis económico", "Energía, demanda y factura estimada antes y después de escalonar.")
 banner_escenario(ctx["escenario"], ctx["ultimo_registro"])
 
 # ---------- Energía ----------
@@ -22,7 +22,8 @@ if sin_horas:
 kwh_mes = float(tabla["kwh_mes"].sum())
 kw_sim, kw_esc = picos_de_demanda(ctx)
 
-c1, c2, c3 = st.columns(3)
+with st.container(border=True):
+    c1, c2, c3 = st.columns(3)
 c1.metric("Energía mensual estimada", f"{kwh_mes:,.0f} kWh",
           help=f"Σ kW × h/día de cada máquina × {config['dias_operacion_mes']} días")
 c2.metric("Demanda máxima, simultáneo", f"{kw_sim:,.0f} kW")
@@ -46,7 +47,8 @@ else:
     antes = calcular_estimacion_economica({**base, "demanda_kw": kw_sim})["factura"]
     despues = calcular_estimacion_economica({**base, "demanda_kw": kw_esc})["factura"]
     comp = comparar_escenarios_economicos(antes, despues)["comparacion"]
-    f1, f2, f3 = st.columns(3)
+    with st.container(border=True):
+        f1, f2, f3 = st.columns(3)
     f1.metric("Factura actual (simultáneo)", f"Bs {comp['costo_antes_bs']:,.0f}")
     f2.metric("Factura con arranque escalonado", f"Bs {comp['costo_despues_bs']:,.0f}")
     f3.metric("Ahorro estimado al mes", f"Bs {comp['ahorro_estimado_bs']:,.0f}",

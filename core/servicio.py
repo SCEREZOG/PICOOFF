@@ -1,4 +1,4 @@
-﻿import math
+import math
 
 from core.database import (
     listar_maquinas,
@@ -36,9 +36,9 @@ def ejecutar_analisis(maquina_id, tipo_escenario="normal", duracion_h=1.0, codig
 
     if codigo_arduino is not None:
         if isinstance(codigo_arduino, bool) or not isinstance(codigo_arduino, int):
-            raise ValueError("El c?digo Arduino debe ser un n?mero entero.")
+            raise ValueError("El código Arduino debe ser un número entero.")
         if codigo_arduino not in (1, 2, 3, 4, 5):
-            raise ValueError("C?digo Arduino inv?lido. Valores permitidos: 1 a 5.")
+            raise ValueError("Código Arduino inválido. Valores permitidos: 1 a 5.")
 
     maquinas = listar_maquinas(solo_activas=True)
 
@@ -159,10 +159,10 @@ def consultar_historial_optimizaciones(escenario_id=None, limite=500):
 from core.economia import calcular_factura, comparar_facturas
 
 def calcular_estimacion_economica(parametros):
-    """Calcula una estimaciÃ³n de factura con los parÃ¡metros ingresados."""
+    """Calcula una estimación de factura con los parámetros ingresados."""
 
     if not isinstance(parametros, dict):
-        raise ValueError("Los parÃ¡metros deben ser un diccionario.")
+        raise ValueError("Los parámetros deben ser un diccionario.")
 
     resultado = calcular_factura(**parametros)
 
@@ -175,7 +175,7 @@ def calcular_estimacion_economica(parametros):
 
 
 def comparar_escenarios_economicos(factura_antes, factura_despues):
-    """Compara dos estimaciones econÃ³micas."""
+    """Compara dos estimaciones económicas."""
 
     resultado = comparar_facturas(factura_antes, factura_despues)
 
@@ -186,8 +186,8 @@ def comparar_escenarios_economicos(factura_antes, factura_despues):
 
 def ejecutar_analisis_arduino(arduino, maquina_id, duracion_h=1.0):
     """
-    Lee una selecci?n nueva del Arduino y ejecuta su an?lisis.
-    Si no hay una selecci?n nueva, no guarda ning?n registro.
+    Lee una selección nueva del Arduino y ejecuta su análisis.
+    Si no hay una selección nueva, no guarda ningún registro.
     """
 
     from core.arduino import ArduinoPICOFF
@@ -200,7 +200,7 @@ def ejecutar_analisis_arduino(arduino, maquina_id, duracion_h=1.0):
     if seleccion is None:
         return {
             "estado": "sin_seleccion_nueva",
-            "mensaje": "No se recibi? un cambio de escenario."
+            "mensaje": "No se recibió un cambio de escenario."
         }
 
     resultado = ejecutar_analisis(

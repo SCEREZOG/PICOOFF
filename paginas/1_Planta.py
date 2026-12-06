@@ -3,22 +3,22 @@ import pandas as pd
 import streamlit as st
 
 from components.contexto import obtener_contexto
-from components.semaforo import estado_planta, semaforo_html
+from components.semaforo import estado_planta
 from components.tarjetas import banner_escenario, encabezado, tarjeta_maquina
 
 ctx = obtener_contexto()
 analisis, diagnosticos = ctx["analisis"], ctx["diagnosticos"]
 
-encabezado("⚡ Planta")
+encabezado("Planta", "Estado eléctrico de cada máquina en el escenario activo.",
+           estado=estado_planta(diagnosticos))
 banner_escenario(ctx["escenario"], ctx["ultimo_registro"])
 
 # ---------- Estado general ----------
-st.markdown("**Estado de la planta:** " + semaforo_html(estado_planta(diagnosticos), tamano=16),
-            unsafe_allow_html=True)
 lecturas = pd.DataFrame([a["lectura"] for a in analisis.values()])
 p_kw = lecturas["potencia_activa_kw"].sum()
 s_kva = lecturas["potencia_aparente_kva"].sum()
-c1, c2, c3, c4, c5, c6 = st.columns(6)
+with st.container(border=True):
+    c1, c2, c3, c4, c5, c6 = st.columns(6)
 c1.metric("Potencia activa", f"{p_kw:,.0f} kW")
 c2.metric("Potencia reactiva", f"{lecturas['potencia_reactiva_kvar'].sum():,.0f} kVAr")
 c3.metric("Corriente total", f"{lecturas['corriente_a'].sum():,.0f} A")
@@ -28,12 +28,12 @@ c5.metric("Tensión mínima", f"{lecturas['tension_v'].min():.0f} V")
 c6.metric("Frecuencia mínima", f"{lecturas['frecuencia_hz'].min():.2f} Hz")
 
 # ---------- Máquinas ----------
-st.subheader("Máquinas")
+st.markdown("#### Máquinas")
 columnas = st.columns(3)
 for i, (codigo, a) in enumerate(analisis.items()):
     with columnas[i % 3]:
         tarjeta_maquina(a["maquina"], a["lectura"], diagnosticos,
-                        pagina_monitoreo="pages/2_Monitoreo.py")
+                        pagina_monitoreo="paginas/2_Monitoreo.py")
 
 # ---------- Ficha técnica ----------
 with st.expander("Ficha técnica registrada en el backend (datos de ejemplo hasta tener las placas)"):

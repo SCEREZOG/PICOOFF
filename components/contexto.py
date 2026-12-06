@@ -8,8 +8,9 @@ leen el resultado con obtener_contexto(), sin volver a calcular nada.
 Backend (Noelia): core/simulador.py, core/diagnostico.py, core/servicio.py,
 core/database.py. Simulación de arranque segundo a segundo: core/arranque.py.
 
-Cuando llegue el Arduino (DIP switch), solo cambia de dónde salen el escenario
-y la máquina: hoy de la barra lateral, después de comunicacion.py.
+El escenario sale de la barra lateral (manual) o del DIP switch del Arduino
+(core/arduino.py + servicio.ejecutar_analisis_arduino). En los dos casos la
+lectura es simulada: el Arduino solo elige el escenario.
 """
 import json
 import math
@@ -19,10 +20,11 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from components.marca import ESLOGAN, logotipo_html
 from core.arranque import ficha, simular_arranque, totales_planta
 from core.database import actualizar_maquina, iniciar_bd, listar_maquinas, registrar_maquina
 from core.diagnostico import analizar_lectura
-from core.servicio import ejecutar_analisis
+from core.servicio import ejecutar_analisis, ejecutar_analisis_arduino
 from core.simulador import ESCENARIOS, generar_lectura
 
 BASE = Path(__file__).resolve().parent.parent
@@ -135,27 +137,112 @@ def correr_arranque(escalonado, tipo, afectada):
     return lecturas, totales_planta(lecturas)
 
 
+ORIGENES = {"manual": "Manual", "arduino": "DIP switch (Arduino)"}
+
+
+def _arduino():
+    """Conexión con el Arduino de esta sesión (o None)."""
+    a = st.session_state.get("arduino")
+    return a if a is not None and a.conectado else None
+
+
+def _conectar_arduino(puerto):
+    from core.arduino import ArduinoPICOFF      # importa pyserial solo si se usa
+    desconectar_arduino()
+    arduino = ArduinoPICOFF(puerto=puerto.strip())
+    with st.spinner(f"Conectando con el Arduino en {puerto}…"):
+        arduino.conectar()                      # espera 4 s el reinicio de la placa
+    st.session_state["arduino"] = arduino
+
+
+def desconectar_arduino():
+    a = st.session_state.pop("arduino", None)
+    if a is not None:
+        a.cerrar()
+
+
+@st.fragment(run_every="2s")
+def _escuchar_arduino(por_id):
+    """Cada 2 s revisa si el DIP switch cambió. Si cambió, el backend analiza y
+    guarda la máquina afectada (ejecutar_analisis_arduino) y se redibuja todo."""
+    arduino = _arduino()
+    if arduino is None:
+        return
+    afectada = st.session_state.get("esc_maquina")
+    try:
+        resultado = ejecutar_analisis_arduino(arduino, int(por_id[afectada]), duracion_h=1.0)
+    except (ConnectionError, OSError, ValueError, sqlite3.Error) as e:
+        desconectar_arduino()
+        st.session_state["arduino_error"] = f"Arduino desconectado por un error: {e}"
+        st.rerun()
+    if resultado.get("estado") == "sin_seleccion_nueva":
+        return
+    tipo = resultado["escenario"]["tipo"]
+    st.session_state["arduino_tipo"] = tipo
+    st.session_state["arduino_codigo"] = resultado["escenario"]["codigo_arduino"]
+    if tipo != "normal":
+        st.session_state.setdefault("escenarios_registrados", {})[(tipo, afectada)] = resultado
+        st.session_state["ultimo_registro"] = resultado
+    st.rerun()
+
+
 def _barra_lateral(maquinas):
     """Controles del escenario. Las claves (key) hacen que la selección se
     mantenga al cambiar de página."""
     # Streamlit borra el estado de un widget al cambiar de página; volver a
     # asignarlo antes de dibujarlo lo conserva (técnica de la documentación).
-    for clave in ("esc_tipo", "esc_maquina"):
+    for clave in ("esc_origen", "esc_tipo", "esc_maquina", "esc_puerto"):
         if clave in st.session_state:
             st.session_state[clave] = st.session_state[clave]
     nombres = dict(zip(maquinas["id"], maquinas["nombre"]))
-    st.sidebar.title("Escenario")
-    st.sidebar.caption("Datos simulados. Activa un escenario y mira el diagnóstico.")
-    tipo = st.sidebar.selectbox("Escenario", list(ESCENARIOS), key="esc_tipo",
-                                format_func=nombre_escenario)
-    afectada = st.sidebar.selectbox("Máquina afectada", list(maquinas["id"]), key="esc_maquina",
-                                    format_func=lambda c: f"{c} · {nombres[c]}",
-                                    disabled=tipo == "normal")
-    st.sidebar.caption("Origen del escenario: **manual** · DIP switch (Arduino) pendiente")
-    return tipo, (None if tipo == "normal" else afectada)
+    sb = st.sidebar
+    sb.markdown(
+        logotipo_html(oscuro=True, tamano=30) + f'<div class="pc-eslogan">{ESLOGAN}</div>',
+        unsafe_allow_html=True)
+    sb.divider()
+    sb.subheader("Escenario")
+    origen = sb.radio("Origen del escenario", list(ORIGENES), key="esc_origen",
+                      format_func=ORIGENES.get, horizontal=True)
+
+    if origen == "arduino":
+        st.session_state.setdefault("esc_puerto", "COM3")
+        puerto = sb.text_input("Puerto", key="esc_puerto",
+                               help="Administrador de dispositivos → Puertos (COM y LPT).")
+        conectado = _arduino() is not None
+        if sb.button("Desconectar" if conectado else "Conectar", width="stretch",
+                     type="secondary" if conectado else "primary"):
+            if conectado:
+                desconectar_arduino()
+            else:
+                try:
+                    _conectar_arduino(puerto)
+                    st.session_state.pop("arduino_error", None)
+                except ConnectionError:
+                    st.session_state["arduino_error"] = (
+                        f"No se encontró el Arduino en {puerto}. Revisa el cable USB y que el "
+                        "puerto sea el que muestra el Administrador de dispositivos.")
+            st.rerun()
+        if st.session_state.get("arduino_error"):
+            sb.error(st.session_state["arduino_error"])
+        if _arduino() is not None:
+            codigo = st.session_state.get("arduino_codigo")
+            sb.success(f"Conectado en {puerto}"
+                       + (f" · código DIP {codigo}" if codigo else " · esperando el DIP switch"))
+        # el escenario lo manda el DIP switch; el selector solo lo muestra
+        st.session_state["esc_tipo"] = st.session_state.get("arduino_tipo", "normal")
+    else:
+        desconectar_arduino()
+
+    tipo = sb.selectbox("Escenario", list(ESCENARIOS), key="esc_tipo",
+                        format_func=nombre_escenario, disabled=origen == "arduino")
+    afectada = sb.selectbox("Máquina afectada", list(maquinas["id"]), key="esc_maquina",
+                            format_func=lambda c: f"{c} · {nombres[c]}",
+                            disabled=tipo == "normal" and origen == "manual")
+    sb.caption("Lecturas simuladas: el escenario elige qué anomalía simular, no mide la planta.")
+    return origen, tipo, (None if tipo == "normal" else afectada)
 
 
-def _registrar(tipo, afectada, por_codigo):
+def _registrar(tipo, afectada, por_codigo, codigo_arduino=None):
     """Guarda en la base (con el servicio del backend) cada escenario activado,
     una sola vez por sesión: Streamlit vuelve a ejecutar todo en cada clic."""
     if afectada is None:
@@ -165,7 +252,8 @@ def _registrar(tipo, afectada, por_codigo):
     if clave in registrados:
         return
     try:
-        resultado = ejecutar_analisis(int(por_codigo[afectada]["id"]), tipo, 1.0)
+        resultado = ejecutar_analisis(int(por_codigo[afectada]["id"]), tipo, 1.0,
+                                      codigo_arduino=codigo_arduino)
         registrados[clave] = resultado
         st.session_state["ultimo_registro"] = resultado
     except (sqlite3.Error, ValueError) as e:
@@ -176,18 +264,25 @@ def construir_contexto():
     """Corre todo lo necesario para las páginas y lo deja en st.session_state."""
     maquinas, config = cargar_datos()
     preparar_bd()
-    tipo, afectada = _barra_lateral(maquinas)
+    origen, tipo, afectada = _barra_lateral(maquinas)
 
     analisis = analizar_planta(tipo, afectada)
     por_codigo = {c: a["maquina"] for c, a in analisis.items()}
-    _registrar(tipo, afectada, por_codigo)
+    if origen == "arduino" and _arduino() is not None:
+        with st.sidebar:
+            _escuchar_arduino({c: m["id"] for c, m in por_codigo.items()})
+    # el DIP switch ya registró su cambio; esto cubre el cambio de máquina afectada
+    _registrar(tipo, afectada, por_codigo,
+               st.session_state.get("arduino_codigo") if origen == "arduino" else None)
 
     lect_sim, tot_sim = correr_arranque(False, tipo, afectada)    # todas a la vez
     lect_esc, tot_esc = correr_arranque(True, tipo, afectada)     # escalonado
 
     ctx = {
         "maquinas": maquinas, "config": config,
-        "escenario": {"tipo": tipo, "nombre": nombre_escenario(tipo), "maquina": afectada},
+        "escenario": {"tipo": tipo, "nombre": nombre_escenario(tipo), "maquina": afectada,
+                      "origen": origen, "codigo_arduino": st.session_state.get("arduino_codigo")
+                      if origen == "arduino" else None},
         "analisis": analisis,
         "diagnosticos": [d for a in analisis.values() for d in a["diagnosticos"]],
         "fichas": {m["id"]: ficha(m, config) for _, m in maquinas.iterrows()},

@@ -1,6 +1,35 @@
+# Línea gráfica PICOFF: fondo claro y sobrio, Grafito para el texto, Azul
+# eléctrico para acciones y Amarillo energía solo en la marca. Inter en toda la
+# interfaz; Space Grotesk queda solo para el logotipo (components/marca.py).
 [theme]
-primaryColor = "#1677C9"
-backgroundColor = "#F4F7FA"
-secondaryBackgroundColor = "#FFFFFF"
-textColor = "#0B2545"
-font = "sans serif"
+base = "light"
+primaryColor = "#2563EB"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F6F7F9"
+textColor = "#12161C"
+borderColor = "#E6E8EC"
+linkColor = "#2563EB"
+showWidgetBorder = true
+baseRadius = "0.5rem"
+buttonRadius = "0.5rem"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+headingFontSizes = ["1.75rem", "1.25rem", "1.05rem", "1rem", "0.95rem", "0.9rem"]
+metricValueFontWeight = 600
+greenColor = "#16A34A"
+yellowColor = "#D97706"
+orangeColor = "#D97706"
+redColor = "#DC2626"
+blueColor = "#2563EB"
+chartCategoricalColors = ["#2563EB", "#12161C", "#D97706", "#16A34A", "#DC2626", "#8B95A5"]
+
+[theme.sidebar]
+backgroundColor = "#12161C"
+secondaryBackgroundColor = "#1C222B"
+textColor = "#E8ECF1"
+primaryColor = "#FFB703"
+borderColor = "#2A313C"
+
+[client]
+toolbarMode = "viewer"

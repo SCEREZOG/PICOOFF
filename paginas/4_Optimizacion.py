@@ -5,6 +5,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from components.contexto import energia_mensual, obtener_contexto, picos_de_demanda
+from components.marca import AZUL, CRITICO
 from components.tarjetas import banner_escenario, encabezado
 from core.database import registrar_escenario
 from core.servicio import consultar_historial_optimizaciones, ejecutar_optimizacion
@@ -13,7 +14,7 @@ from core.optimizacion import generar_recomendaciones
 ctx = obtener_contexto()
 config, tot_sim, tot_esc = ctx["config"], ctx["tot_sim"], ctx["tot_esc"]
 
-encabezado("Optimización del arranque")
+encabezado("Optimización", "Cuánto baja el pico si las máquinas arrancan escalonadas en lugar de todas a la vez.")
 banner_escenario(ctx["escenario"], ctx["ultimo_registro"])
 
 # ---------- Antes y después ----------
@@ -21,21 +22,28 @@ pico_sim = tot_sim["corriente_total_a"].max()
 pico_esc = tot_esc["corriente_total_a"].max()
 kw_sim, kw_esc = picos_de_demanda(ctx)
 vmin_sim, vmin_esc = tot_sim["tension_v"].min(), tot_esc["tension_v"].min()
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("Pico de corriente, simultáneo", f"{pico_sim:,.0f} A")
-c2.metric("Pico de corriente, escalonado", f"{pico_esc:,.0f} A",
-          f"-{(1 - pico_esc / pico_sim) * 100:.0f} %", delta_color="inverse")
-c3.metric("Pico de demanda (sim. → esc.)", f"{kw_sim:,.0f} kW → {kw_esc:,.0f} kW",
-          f"-{(1 - kw_esc / kw_sim) * 100:.0f} %", delta_color="inverse")
-c4.metric("Tensión mínima (sim. → esc.)", f"{vmin_sim:.0f} V → {vmin_esc:.0f} V")
+st.markdown("##### Con arranque escalonado")
+with st.container(border=True):
+    c1, c2, c3, c4 = st.columns(4)
+c1.metric("Pico de corriente", f"{pico_esc:,.0f} A",
+          f"-{(1 - pico_esc / pico_sim) * 100:.0f} % frente a {pico_sim:,.0f} A", delta_color="inverse")
+c2.metric("Demanda máxima", f"{kw_esc:,.0f} kW",
+          f"-{(1 - kw_esc / kw_sim) * 100:.0f} % frente a {kw_sim:,.0f} kW", delta_color="inverse")
+c3.metric("Tensión mínima", f"{vmin_esc:.0f} V",
+          f"+{vmin_esc - vmin_sim:.0f} V frente a {vmin_sim:.0f} V", delta_color="normal")
+c4.metric("Demanda que se deja de pagar", f"{kw_sim - kw_esc:,.0f} kW",
+          help="Diferencia de demanda máxima; se convierte en Bs con el cargo por demanda.")
 
 fig = go.Figure()
 fig.add_scatter(x=tot_sim["t"], y=tot_sim["corriente_total_a"], name="Todos a la vez",
-                line=dict(color="#A61E1E"))
+                line=dict(color=CRITICO, width=2))
 fig.add_scatter(x=tot_esc["t"], y=tot_esc["corriente_total_a"], name="Escalonado",
-                line=dict(color="#1677C9"))
+                line=dict(color=AZUL, width=2), fill="tozeroy", fillcolor="rgba(37,99,235,.06)")
 fig.update_layout(title="Corriente total de la planta al arrancar", xaxis_title="Tiempo (s)",
-                  yaxis_title="Corriente (A)", height=420, legend=dict(orientation="h"))
+                  yaxis_title="Corriente (A)", height=420)
+fig.add_annotation(x=tot_sim["t"][tot_sim["corriente_total_a"].idxmax()], y=pico_sim,
+                   text=f"Pico {pico_sim:,.0f} A", showarrow=True, arrowhead=0, ax=60, ay=-10,
+                   font=dict(color=CRITICO, size=12))
 st.plotly_chart(fig, width="stretch")
 st.caption(f"Propuesta: arrancar las máquinas con {config['retardo_escalonado_s']} s de diferencia, "
            "de la más grande a la más chica o según el proceso.")

@@ -1,9 +1,15 @@
-"""Semáforo de estado: verde (sin problemas), amarillo (severidad media)
-y rojo (severidad alta). El color sale del diagnóstico del backend, no de una
-regla aparte, así el semáforo y las alertas nunca se contradicen."""
+"""Semáforo de estado con los colores de la línea gráfica: Normal (verde),
+Alerta (ámbar) y Crítico (rojo). Cada estado lleva su palabra, para que se
+distinga sin depender solo del color. El estado sale del diagnóstico del
+backend, así el semáforo y las alertas nunca se contradicen."""
+from components.marca import ALERTA, CRITICO, NORMAL
 
-COLORES = {"verde": "#2E9D57", "amarillo": "#E0A800", "rojo": "#C62828"}
-TEXTOS = {"verde": "Normal", "amarillo": "Atención", "rojo": "Crítico"}
+COLORES = {"verde": NORMAL, "amarillo": ALERTA, "rojo": CRITICO}
+TEXTOS = {"verde": "Normal", "amarillo": "Alerta", "rojo": "Crítico"}
+
+
+def estado_de_severidad(severidad):
+    return "rojo" if str(severidad).capitalize() == "Alta" else "amarillo"
 
 
 def _estado_por_severidades(severidades):
@@ -29,10 +35,9 @@ def estado_planta(diagnosticos):
     return _estado_por_severidades({d["severidad"] for d in diagnosticos})
 
 
-def semaforo_html(estado, texto=None, tamano=14):
-    """Círculo de color con su texto, para usar dentro de st.markdown(..., unsafe_allow_html=True)."""
+def semaforo_html(estado, texto=None, tamano=None):
+    """Estado como punto de color + palabra, para st.markdown(..., unsafe_allow_html=True)."""
     texto = TEXTOS[estado] if texto is None else texto
-    return (f'<span style="display:inline-flex;align-items:center;gap:6px;">'
-            f'<span style="width:{tamano}px;height:{tamano}px;border-radius:50%;'
-            f'background:{COLORES[estado]};display:inline-block;"></span>'
-            f'<span style="color:{COLORES[estado]};font-weight:600;">{texto}</span></span>')
+    escala = f' style="font-size:{tamano / 16:.2f}rem"' if tamano else ""
+    return (f'<span class="pc-estado"{escala}><i style="background:{COLORES[estado]}"></i>'
+            f'{texto}</span>')

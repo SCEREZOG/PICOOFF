@@ -15,7 +15,7 @@ py -m streamlit run app.py
 ## Estructura
 
 - `app.py`: entrada; arma el contexto y la navegación entre páginas
-- `pages/`: pantallas (1 Planta, 2 Monitoreo, 3 Diagnóstico, 4 Optimización, 5 Análisis económico, 6 Alertas e historial)
+- `paginas/`: pantallas (1 Planta, 2 Monitoreo, 3 Diagnóstico, 4 Optimización, 5 Análisis económico, 6 Alertas e historial)
 - `components/contexto.py`: escenario (barra lateral), simulación, diagnóstico y guardado, compartidos por todas las páginas
 - `components/semaforo.py`, `components/tarjetas.py`: semáforo de estado y piezas visuales
 - `core/simulador.py`: lectura simulada por máquina y escenario (normal, sobrecorriente, tensión baja, frecuencia baja, arranque)

@@ -14,7 +14,7 @@ ESCENARIOS_ARDUINO = {
 
 
 class ArduinoPICOFF:
-    """Gestiona la comunicaci?n serial con el selector f?sico de PICOFF."""
+    """Gestiona la comunicación serial con el selector físico de PICOFF."""
 
     def __init__(self, puerto="COM3", velocidad=9600, timeout=1):
         self.puerto = puerto
@@ -49,7 +49,7 @@ class ArduinoPICOFF:
     def leer_mensaje(self):
         """Lee y valida un mensaje PICOFF recibido por serial."""
         if not self.conectado:
-            raise ConnectionError("Arduino no est? conectado.")
+            raise ConnectionError("Arduino no está conectado.")
 
         linea = self.conexion.readline().decode(
             "utf-8",

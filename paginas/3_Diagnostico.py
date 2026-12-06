@@ -2,16 +2,22 @@
 import streamlit as st
 
 from components.contexto import obtener_contexto
-from components.semaforo import estado_planta, semaforo_html
+from components.semaforo import estado_planta
 from components.tarjetas import banner_escenario, caja_diagnostico, encabezado
 
 ctx = obtener_contexto()
 diagnosticos = ctx["diagnosticos"]
 
-encabezado("Diagnóstico")
+encabezado("Diagnóstico", "Cada anomalía con su causa probable y la acción recomendada.",
+           estado=estado_planta(diagnosticos))
 banner_escenario(ctx["escenario"], ctx["ultimo_registro"])
-st.markdown("**Estado de la planta:** " + semaforo_html(estado_planta(diagnosticos), tamano=16),
-            unsafe_allow_html=True)
+
+criticos = sum(str(d["severidad"]).capitalize() == "Alta" for d in diagnosticos)
+with st.container(border=True):
+    c1, c2, c3 = st.columns(3)
+c1.metric("Anomalías detectadas", len(diagnosticos))
+c2.metric("Críticas", criticos)
+c3.metric("Máquinas afectadas", len({d["maquina_codigo"] for d in diagnosticos}))
 
 if not diagnosticos:
     st.success("Sin problemas detectados.")
